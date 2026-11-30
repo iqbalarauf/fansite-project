@@ -22,6 +22,9 @@
                             <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                                 {{ __('Statistik Oshimen') }}
                             </flux:sidebar.item>
+                            <flux:sidebar.item icon="chart-bar" :href="route('live-streaming.dashboard')" :current="request()->routeIs('live-streaming.dashboard')" wire:navigate>
+                                {{ __('Statistik Live') }}
+                            </flux:sidebar.item>
                         </div>
                     </div>
 
@@ -42,12 +45,6 @@
                             </flux:sidebar.item>
                             <flux:sidebar.item icon="video-camera" :href="route('live-streaming.index')" :current="request()->routeIs('live-streaming.index')" wire:navigate>
                                 {{ __('Live Streaming') }}
-                            </flux:sidebar.item>
-                            <flux:sidebar.item icon="chart-bar" :href="route('live-streaming.dashboard')" :current="request()->routeIs('live-streaming.dashboard')" wire:navigate>
-                                {{ __('Statistik Live') }}
-                            </flux:sidebar.item>
-                            <flux:sidebar.item icon="film" :href="route('live-recordings.index')" :current="request()->routeIs('live-recordings.*')" wire:navigate>
-                                {{ __('Rekaman Live') }}
                             </flux:sidebar.item>
                         </div>
                     </div>
@@ -111,6 +108,9 @@
                                     {{ __('Photobooth') }}
                                 </flux:sidebar.item>
                             @endif
+                            <flux:sidebar.item icon="film" :href="route('live-recordings.index')" :current="request()->routeIs('live-recordings.*')" wire:navigate>
+                                {{ __('Rekaman Live') }}
+                            </flux:sidebar.item>
                         </div>
                     </div>
                 @endif

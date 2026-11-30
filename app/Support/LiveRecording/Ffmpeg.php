@@ -3,9 +3,62 @@
 namespace App\Support\LiveRecording;
 
 use Illuminate\Support\Facades\Process;
+use Throwable;
 
 final class Ffmpeg
 {
+    /**
+     * Verify the configured ffmpeg binary can be executed.
+     *
+     * Returns null when ffmpeg is available, or an actionable error message
+     * that explains why it cannot be started (missing binary, wrong path,
+     * missing shared library, etc.).
+     */
+    public function preflight(): ?string
+    {
+        $binary = $this->binary();
+
+        try {
+            $result = Process::timeout(15)->run([$binary, '-version']);
+        } catch (Throwable $exception) {
+            return "ffmpeg tidak bisa dijalankan ({$binary}): ".$this->truncate($exception->getMessage())
+                .' Periksa LIVE_RECORDING_FFMPEG_PATH dan pastikan ffmpeg dapat dieksekusi.';
+        }
+
+        if ($result->successful()) {
+            return null;
+        }
+
+        $detail = trim($result->errorOutput()) ?: trim($result->output());
+
+        return "ffmpeg tidak bisa dijalankan ({$binary})"
+            .($detail !== '' ? ': '.$this->truncate($detail) : '.')
+            .' Periksa LIVE_RECORDING_FFMPEG_PATH dan pastikan ffmpeg dapat dieksekusi.';
+    }
+
+    /**
+     * Read the last lines of an ffmpeg log to surface the real failure reason.
+     */
+    public function tailLog(string $logPath, int $lines = 5): ?string
+    {
+        if (! is_file($logPath) || ! is_readable($logPath)) {
+            return null;
+        }
+
+        $content = trim((string) @file_get_contents($logPath));
+
+        if ($content === '') {
+            return null;
+        }
+
+        $tail = array_filter(
+            array_slice(preg_split('/\R/', $content) ?: [], -$lines),
+            fn (string $line): bool => trim($line) !== '',
+        );
+
+        return $tail === [] ? null : $this->truncate(implode("\n", $tail), 500);
+    }
+
     /**
      * Start a detached ffmpeg process and return its PID.
      *
@@ -123,7 +176,7 @@ final class Ffmpeg
             $options .= ' -headers '.escapeshellarg(implode("\r\n", $headers)."\r\n");
         }
 
-        $arguments = $options
+        $arguments = ' '.$options
             .' -i '.escapeshellarg($sourceUrl)
             .' -c copy -f mpegts '.escapeshellarg($segmentPath);
 
@@ -140,5 +193,14 @@ final class Ffmpeg
         $path = trim((string) config('live-recording.ffmpeg_path', 'ffmpeg'));
 
         return $path !== '' ? $path : 'ffmpeg';
+    }
+
+    private function truncate(string $value, int $limit = 300): string
+    {
+        $value = trim(preg_replace('/\s+/', ' ', $value) ?? $value);
+
+        return mb_strlen($value) > $limit
+            ? mb_substr($value, 0, $limit - 1).'…'
+            : $value;
     }
 }
