@@ -113,6 +113,77 @@ class LiveRecordingTest extends TestCase
         $this->assertNull($recording->pid);
     }
 
+    public function test_start_command_separates_binary_from_ffmpeg_options(): void
+    {
+        $this->fakeLive([$this->liveItem('saya-kembali-261127200819', 'Oniel')]);
+
+        $startCommand = null;
+
+        Process::fake(function (PendingProcess $process) use (&$startCommand): mixed {
+            $command = $this->processCommand($process);
+
+            if (str_contains($command, '-f mpegts')) {
+                $startCommand = $command;
+
+                return Process::result(output: "4242\n");
+            }
+
+            if ($this->isRunningCheck($command)) {
+                return Process::result(output: '4242');
+            }
+
+            return Process::result();
+        });
+
+        $this->artisan('app:record-member-live')->assertExitCode(0);
+
+        $this->assertIsString($startCommand);
+        $this->assertMatchesRegularExpression('/ffmpeg[\'"]?\s+-hide_banner/', $startCommand);
+        $this->assertDoesNotMatchRegularExpression('/ffmpeg[\'"]?-hide_banner/', $startCommand);
+    }
+
+    public function test_it_blocks_starting_when_ffmpeg_preflight_fails(): void
+    {
+        $this->fakeLive([$this->liveItem('saya-kembali-261127200819', 'Oniel')]);
+
+        Process::fake(fn (PendingProcess $process): mixed => str_contains($this->processCommand($process), '-version')
+            ? Process::result(exitCode: 127, errorOutput: 'ffmpeg: command not found')
+            : Process::result(output: "4242\n"));
+
+        $this->artisan('app:record-member-live')->assertExitCode(0);
+
+        $recording = LiveRecording::query()->firstOrFail();
+
+        $this->assertSame(LiveRecordingStatus::Failed, $recording->status);
+        $this->assertStringContainsString('ffmpeg tidak bisa dijalankan', (string) $recording->error_message);
+        $this->assertStringContainsString('command not found', (string) $recording->error_message);
+        $this->assertNull($recording->pid);
+
+        Process::assertNotRan(fn (PendingProcess $process): bool => str_contains($this->processCommand($process), '-f mpegts'));
+    }
+
+    public function test_it_includes_the_ffmpeg_log_tail_when_the_start_fails(): void
+    {
+        $this->fakeLive([$this->liveItem('saya-kembali-261127200819', 'Oniel')]);
+
+        Storage::disk('recordings')->put('live/saya-kembali-261127200819.log', implode("\n", [
+            'ffmpeg version 6.0',
+            'https://stream.example/saya-kembali-261127200819.m3u8: Server returned 403 Forbidden',
+        ]));
+
+        Process::fake(fn (PendingProcess $process): mixed => str_contains($this->processCommand($process), '-f mpegts')
+            ? Process::result(exitCode: 1)
+            : Process::result());
+
+        $this->artisan('app:record-member-live')->assertExitCode(0);
+
+        $recording = LiveRecording::query()->firstOrFail();
+
+        $this->assertSame(LiveRecordingStatus::Failed, $recording->status);
+        $this->assertStringContainsString('Gagal menjalankan ffmpeg', (string) $recording->error_message);
+        $this->assertStringContainsString('403 Forbidden', (string) $recording->error_message);
+    }
+
     public function test_it_does_nothing_when_the_feature_is_disabled(): void
     {
         config(['live-recording.enabled' => false]);

@@ -62,6 +62,8 @@ class RecordMemberLive extends Command
         $started = 0;
         $skipped = 0;
         $failed = 0;
+        $preflightError = null;
+        $preflightChecked = false;
 
         foreach ($items as $item) {
             $slug = trim((string) ($item['slug'] ?? ''));
@@ -111,12 +113,32 @@ class RecordMemberLive extends Command
                 $disk->makeDirectory($directory);
             }
 
+            if (! $preflightChecked) {
+                $preflightChecked = true;
+                $preflightError = $ffmpeg->preflight();
+
+                if ($preflightError !== null) {
+                    $this->error($preflightError);
+                }
+            }
+
+            if ($preflightError !== null) {
+                $recording->update([
+                    'status' => LiveRecordingStatus::Failed,
+                    'error_message' => $preflightError,
+                ]);
+                $failed++;
+                $this->error("Gagal memulai rekaman untuk {$slug}: {$preflightError}");
+
+                continue;
+            }
+
             $pid = $ffmpeg->start($sourceUrl, $disk->path($segmentPath), $disk->path($logPath));
 
             if ($pid === null) {
                 $recording->update([
                     'status' => LiveRecordingStatus::Failed,
-                    'error_message' => 'Gagal menjalankan ffmpeg. Periksa path ffmpeg dan log rekaman.',
+                    'error_message' => $this->startFailureMessage($ffmpeg, $disk->path($logPath)),
                 ]);
                 $failed++;
                 $this->error("Gagal memulai rekaman untuk {$slug}.");
@@ -153,6 +175,14 @@ class RecordMemberLive extends Command
         if ($recording->status === LiveRecordingStatus::Recording && ! $ffmpeg->isRunning($recording->pid)) {
             $this->warn("ffmpeg untuk {$recording->live_slug} sudah berhenti; menunggu finalisasi.");
         }
+    }
+
+    private function startFailureMessage(Ffmpeg $ffmpeg, string $logPath): string
+    {
+        $message = 'Gagal menjalankan ffmpeg. Periksa path ffmpeg dan log rekaman.';
+        $tail = $ffmpeg->tailLog($logPath);
+
+        return $tail === null ? $message : $message.' Log: '.$tail;
     }
 
     /**
