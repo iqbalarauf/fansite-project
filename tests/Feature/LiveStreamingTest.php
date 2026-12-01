@@ -22,6 +22,23 @@ class LiveStreamingTest extends TestCase
         $response->assertSee('Live Streaming', false);
     }
 
+    public function test_live_streaming_header_links_to_live_recordings(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('live-streaming.index'));
+
+        $response->assertOk();
+
+        $html = (string) $response->getContent();
+        $recordingsUrl = preg_quote(route('live-recordings.index'), '/');
+
+        $this->assertMatchesRegularExpression(
+            '/admin-page-actions.*?href="'.$recordingsUrl.'".*?Rekaman Live/s',
+            $html,
+        );
+    }
+
     public function test_user_can_create_live_streaming(): void
     {
         $user = User::factory()->create();

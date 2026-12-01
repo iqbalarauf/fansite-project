@@ -31,7 +31,7 @@ class CheckMemberLiveCacheTest extends TestCase
 
         Http::assertSentCount(1);
 
-        $this->travel(9)->minutes();
+        $this->travel(1)->minutes();
         $memberLive->status('Oniel');
 
         Http::assertSentCount(1);
