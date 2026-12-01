@@ -15,11 +15,11 @@ final class CheckMemberLive
     private const DETAILS_CACHE_SECONDS = 20;
 
     /**
-     * The /api/now_live payload is refreshed by the scheduler every 10 minutes.
+     * The /api/now_live payload is refreshed by the scheduler every minute.
      * Keep page-side cache slightly longer so a page request between two
      * scheduler runs never triggers an extra API call.
      */
-    private const ITEMS_CACHE_SECONDS = 660;
+    private const ITEMS_CACHE_SECONDS = 120;
 
     private const TIMEOUT_SECONDS = 3;
 

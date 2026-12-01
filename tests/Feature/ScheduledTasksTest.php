@@ -19,14 +19,14 @@ class ScheduledTasksTest extends TestCase
         );
 
         $this->assertNotNull($recent);
-        $this->assertSame('0 0,12 * * *', $recent->expression);
+        $this->assertSame('0 * * * *', $recent->expression);
 
         $nowLive = $events->first(
             fn ($event): bool => str_contains((string) $event->command, 'app:check-member-live'),
         );
 
         $this->assertNotNull($nowLive);
-        $this->assertSame('*/10 * * * *', $nowLive->expression);
+        $this->assertSame('* * * * *', $nowLive->expression);
 
         $theater = $events->first(
             fn ($event): bool => str_contains((string) $event->command, 'app:fetch-theater-shows'),
