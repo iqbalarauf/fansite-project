@@ -68,7 +68,11 @@ final class Ffmpeg
      */
     public function start(string $sourceUrl, string $segmentPath, string $logPath): ?int
     {
-        $result = Process::timeout(30)->run($this->startCommand($sourceUrl, $segmentPath, $logPath));
+        $result = Process::timeout(30)->run(
+            PHP_OS_FAMILY === 'Windows'
+                ? $this->windowsStartCommand($sourceUrl, $segmentPath, $logPath)
+                : $this->startCommand($sourceUrl, $segmentPath, $logPath)
+        );
 
         if (! $result->successful()) {
             return null;
@@ -150,7 +154,55 @@ final class Ffmpeg
         $binary = escapeshellarg($this->binary());
         $log = escapeshellarg($logPath);
 
-        $options = implode(' ', [
+        $arguments = ' '.implode(' ', array_map('escapeshellarg', $this->options()))
+            .' -i '.escapeshellarg($sourceUrl)
+            .' -c copy -f mpegts '.escapeshellarg($segmentPath);
+
+        return 'nohup '.$binary.$arguments.' >> '.$log.' 2>&1 & echo $!';
+    }
+
+    /**
+     * Launch ffmpeg detached on Windows through PowerShell.
+     *
+     * `start /B` never reports the PID of the spawned process, so a healthy
+     * recording was treated as failed and retried on every scheduler run. It
+     * also inherits the stdio pipes of the PHP process. Start-Process creates
+     * an independent process, redirects its stderr to the log, and returns the
+     * real ffmpeg PID.
+     *
+     * @return array<int, string>
+     */
+    private function windowsStartCommand(string $sourceUrl, string $segmentPath, string $logPath): array
+    {
+        $arguments = implode(' ', array_map(
+            fn (string $value): string => $this->quoteArgument($value),
+            $this->options(),
+        ))
+            .' -i '.$this->quoteArgument($sourceUrl)
+            .' -c copy -f mpegts '.$this->quoteArgument($segmentPath);
+
+        $script = '$p = Start-Process -FilePath '.$this->powershellLiteral($this->binary())
+            .' -ArgumentList '.$this->powershellLiteral($arguments)
+            .' -RedirectStandardError '.$this->powershellLiteral($logPath)
+            .' -RedirectStandardOutput NUL -WindowStyle Hidden -PassThru; $p.Id';
+
+        return [
+            'powershell',
+            '-NoProfile',
+            '-NonInteractive',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-Command',
+            $script,
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function options(): array
+    {
+        $options = [
             '-hide_banner',
             '-loglevel',
             'warning',
@@ -162,30 +214,41 @@ final class Ffmpeg
             '1',
             '-reconnect_delay_max',
             '5',
-        ]);
+        ];
 
         $userAgent = trim((string) config('live-recording.user_agent', ''));
 
         if ($userAgent !== '') {
-            $options .= ' -user_agent '.escapeshellarg($userAgent);
+            $options[] = '-user_agent';
+            $options[] = $userAgent;
         }
 
         $headers = array_values(array_filter((array) config('live-recording.headers', []), 'is_string'));
 
         if ($headers !== []) {
-            $options .= ' -headers '.escapeshellarg(implode("\r\n", $headers)."\r\n");
+            $options[] = '-headers';
+            $options[] = implode("\r\n", $headers)."\r\n";
         }
 
-        $arguments = ' '.$options
-            .' -i '.escapeshellarg($sourceUrl)
-            .' -c copy -f mpegts '.escapeshellarg($segmentPath);
+        return $options;
+    }
 
-        if (PHP_OS_FAMILY === 'Windows') {
-            // Windows is only used for local development; ffmpeg must be in PATH.
-            return 'start /B "" '.$binary.$arguments.' >> '.$log.' 2>&1';
+    private function quoteArgument(string $value): string
+    {
+        if ($value === '') {
+            return '""';
         }
 
-        return 'nohup '.$binary.$arguments.' >> '.$log.' 2>&1 & echo $!';
+        if (preg_match('/[\s"]/', $value) !== 1) {
+            return $value;
+        }
+
+        return '"'.str_replace('"', '\\"', $value).'"';
+    }
+
+    private function powershellLiteral(string $value): string
+    {
+        return "'".str_replace("'", "''", $value)."'";
     }
 
     private function binary(): string

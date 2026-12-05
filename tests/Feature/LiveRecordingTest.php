@@ -138,8 +138,49 @@ class LiveRecordingTest extends TestCase
         $this->artisan('app:record-member-live')->assertExitCode(0);
 
         $this->assertIsString($startCommand);
-        $this->assertMatchesRegularExpression('/ffmpeg[\'"]?\s+-hide_banner/', $startCommand);
-        $this->assertDoesNotMatchRegularExpression('/ffmpeg[\'"]?-hide_banner/', $startCommand);
+        $this->assertStringContainsString('-hide_banner', $startCommand);
+        $this->assertStringContainsString('-f mpegts', $startCommand);
+        $this->assertDoesNotMatchRegularExpression('/ffmpeg(\.exe)?[\'"]?-hide_banner/', $startCommand);
+        $this->assertMatchesRegularExpression('/ffmpeg(\.exe)?[\'"]?\s+/', $startCommand);
+    }
+
+    public function test_windows_start_command_reports_the_ffmpeg_pid(): void
+    {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            $this->markTestSkipped('Windows-only start behaviour.');
+        }
+
+        $this->fakeLive([$this->liveItem('saya-kembali-261127200819', 'Oniel')]);
+
+        $startCommand = null;
+
+        Process::fake(function (PendingProcess $process) use (&$startCommand): mixed {
+            $command = $this->processCommand($process);
+
+            if (str_contains($command, '-f mpegts')) {
+                $startCommand = $command;
+
+                return Process::result(output: "4242\n");
+            }
+
+            if ($this->isRunningCheck($command)) {
+                return Process::result(output: '4242');
+            }
+
+            return Process::result();
+        });
+
+        $this->artisan('app:record-member-live')->assertExitCode(0);
+
+        $this->assertIsString($startCommand);
+        $this->assertStringContainsString('Start-Process', $startCommand);
+        $this->assertStringContainsString('-PassThru', $startCommand);
+        $this->assertStringNotContainsString('start /B', $startCommand);
+
+        $recording = LiveRecording::query()->firstOrFail();
+
+        $this->assertSame(4242, $recording->pid);
+        $this->assertSame(LiveRecordingStatus::Recording, $recording->status);
     }
 
     public function test_it_blocks_starting_when_ffmpeg_preflight_fails(): void
