@@ -29,7 +29,7 @@ class PruneLiveRecordings extends Command
      */
     public function handle(): int
     {
-        $days = max(1, (int) config('live-recording.retention_days', 14));
+        $days = max(1, (int) config('live-recording.retention_days', 3));
         $cutoff = now()->subDays($days);
         $disk = Storage::disk(RecordingPaths::diskName());
 
