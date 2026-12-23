@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\BlogPost;
+use App\Models\NewsPost;
 use App\Models\ShowTeater;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,6 +65,36 @@ class AdminSearchTest extends TestCase
         $this->getJson(route('admin.search', ['q' => 'Zulkifli']))
             ->assertOk()
             ->assertJsonMissing(['label' => 'Zulkifli Testing']);
+    }
+
+    public function test_content_creator_search_only_returns_allowed_navigation_and_blog_content(): void
+    {
+        $creator = User::factory()->contentCreator()->create();
+        $this->actingAs($creator);
+
+        BlogPost::query()->create([
+            'title' => 'Visibilitas Blog',
+            'slug' => 'visibilitas-blog',
+            'status' => 'draft',
+        ]);
+        NewsPost::query()->create([
+            'title' => 'Visibilitas News',
+            'slug' => 'visibilitas-news',
+            'status' => 'draft',
+        ]);
+
+        $this->getJson(route('admin.search', ['q' => 'Visibilitas']))
+            ->assertOk()
+            ->assertJsonPath('groups.0.label', 'Blog')
+            ->assertJsonFragment(['label' => 'Visibilitas Blog'])
+            ->assertJsonMissing(['label' => 'Visibilitas News']);
+
+        $this->getJson(route('admin.search', ['q' => 'Live']))
+            ->assertOk()
+            ->assertJsonFragment(['label' => 'Statistik Live'])
+            ->assertJsonFragment(['label' => 'Rekaman Live'])
+            ->assertJsonMissing(['label' => 'Live Streaming'])
+            ->assertJsonMissing(['label' => 'Statistik Oshimen']);
     }
 
     public function test_search_includes_navigation_menu_items(): void

@@ -3,7 +3,9 @@
         <div class="admin-page-header">
             <div>
                 <flux:heading size="xl" class="font-bold">Kategori</flux:heading>
-                <flux:subheading>Kelola kategori untuk News dan Blog.</flux:subheading>
+                <flux:subheading>
+                    {{ auth()->user()?->isContentCreator() ? 'Kelola kategori Blog.' : 'Kelola kategori untuk News dan Blog.' }}
+                </flux:subheading>
             </div>
             <flux:modal.trigger name="modal-create-category">
                 <flux:button variant="primary" icon="plus">Tambah Kategori</flux:button>
@@ -28,10 +30,12 @@
 
         <div class="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 p-1 dark:border-zinc-700">
             @foreach (\App\Enums\ContentSection::cases() as $case)
-                <a href="{{ route('content.categories.index', ['type' => $case->value]) }}"
-                   class="rounded-md px-4 py-2 text-sm font-medium transition {{ $type === $case ? 'bg-blue-600 text-white' : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800' }}">
-                    {{ $case->label() }}
-                </a>
+                @if (! auth()->user()?->isContentCreator() || $case === \App\Enums\ContentSection::Blog)
+                    <a href="{{ route('content.categories.index', ['type' => $case->value]) }}"
+                       class="rounded-md px-4 py-2 text-sm font-medium transition {{ $type === $case ? 'bg-blue-600 text-white' : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800' }}">
+                        {{ $case->label() }}
+                    </a>
+                @endif
             @endforeach
         </div>
 

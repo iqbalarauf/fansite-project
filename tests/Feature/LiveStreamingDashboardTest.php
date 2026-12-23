@@ -37,17 +37,20 @@ class LiveStreamingDashboardTest extends TestCase
             ->assertSee('Analisis Donatur Potensial')
             ->assertSee('Normalisasi nama gifter')
             ->assertSee('Kategori donatur')
+            ->assertSee('data-donor-segment-filter', false)
             ->assertSee('Pengeluaran gift (gold)')
+            ->assertDontSee('Tampilkan')
             ->assertSee('Hari Paling Sering Live')
             ->assertSee('Jam Paling Sering Live')
             ->assertSee('Durasi Live');
     }
 
-    public function test_content_creator_cannot_open_the_dashboard(): void
+    public function test_content_creator_can_open_the_dashboard(): void
     {
         $this->actingAs(User::factory()->contentCreator()->create())
             ->get(route('live-streaming.dashboard'))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertSee('Statistik Live Streaming');
     }
 
     public function test_view_only_and_bank_data_admin_can_open_the_dashboard(): void
@@ -184,6 +187,30 @@ class LiveStreamingDashboardTest extends TestCase
                 && $leaders[1]['name'] === 'Alice'
                 && $leaders[1]['total_gold'] === 175
                 && $leaders[1]['avatar'] === 'https://cdn.test/alice.png');
+    }
+
+    public function test_leaderboard_includes_all_aggregated_gifters(): void
+    {
+        $senders = [];
+
+        foreach (range(1, 12) as $rank) {
+            $senders[] = [
+                'name' => 'Gifter '.$rank,
+                'total_gold' => 1000 - $rank,
+            ];
+        }
+
+        $this->makeLive([
+            'live_date' => '2026-11-21',
+            'top_senders' => $senders,
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('live-streaming.dashboard'))
+            ->assertOk()
+            ->assertViewHas('leaderboard', fn (array $leaders): bool => count($leaders) === 12
+                && $leaders[0]['name'] === 'Gifter 1'
+                && $leaders[11]['name'] === 'Gifter 12');
     }
 
     public function test_normalization_filter_merges_name_variants_without_merging_unrelated_names(): void

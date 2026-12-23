@@ -141,7 +141,7 @@
                                             <span class="text-xs text-zinc-400 dark:text-zinc-500">Belum tersedia</span>
                                         @endif
 
-                                        @unless (auth()->user()?->isViewOnly())
+                                        @if (! auth()->user()?->isViewOnly() && ! auth()->user()?->isContentCreator())
                                             <form
                                                 method="POST"
                                                 action="{{ route('live-recordings.destroy', $recording) }}"
@@ -153,7 +153,7 @@
                                                     Hapus
                                                 </button>
                                             </form>
-                                        @endunless
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

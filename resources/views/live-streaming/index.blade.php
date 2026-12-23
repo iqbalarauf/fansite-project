@@ -447,15 +447,17 @@
             senderColumns.forEach((column) => { column.innerHTML = ''; });
 
             const senders = Array.isArray(data.top_senders) ? data.top_senders : [];
-            const topSenders = senders.slice(0, 10);
 
-            if (topSenders.length === 0) {
+            if (senders.length === 0) {
                 senderColumns[0].innerHTML = '<p class="col-span-2 py-6 text-center text-xs text-zinc-400">Tidak ada data.</p>';
             } else {
-                topSenders.forEach((sender, index) => {
+                const columnSplit = Math.ceil(senders.length / 2);
+
+                senders.forEach((sender, index) => {
                     const card = document.createElement('div');
                     card.className = 'flex items-center gap-2 rounded-lg border border-zinc-100 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-800/50';
                     card.innerHTML = `
+                        <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-[10px] font-bold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">${index + 1}</span>
                         ${sender.avatar
                             ? `<img src="${escapeHtml(sender.avatar)}" alt="${escapeHtml(sender.name)}" class="size-8 shrink-0 rounded-full object-cover" loading="lazy">`
                             : '<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs dark:bg-zinc-700">?</span>'}
@@ -464,7 +466,7 @@
                             <p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">${Number(sender.total_gold || 0).toLocaleString('id-ID')} gold</p>
                         </div>
                     `;
-                    senderColumns[index < 5 ? 0 : 1].appendChild(card);
+                    senderColumns[index < columnSplit ? 0 : 1].appendChild(card);
                 });
             }
 

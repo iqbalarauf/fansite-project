@@ -19,6 +19,7 @@ use App\Policies\GalleryPhotoPolicy;
 use App\Policies\GalleryVideoPolicy;
 use App\Policies\MagazinePolicy;
 use App\Policies\MerchandiseProductPolicy;
+use App\Policies\NewsPostPolicy;
 use App\Policies\PostPolicy;
 use App\Policies\TimelinePolicy;
 use App\Policies\TriviaPolicy;
@@ -56,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
     protected function registerContentPolicies(): void
     {
         Gate::policy(Post::class, PostPolicy::class);
-        Gate::policy(NewsPost::class, PostPolicy::class);
+        Gate::policy(NewsPost::class, NewsPostPolicy::class);
         Gate::policy(BlogPost::class, PostPolicy::class);
         Gate::policy(Magazine::class, MagazinePolicy::class);
         Gate::policy(CustomPage::class, CustomPagePolicy::class);

@@ -517,8 +517,56 @@ function initAllRichText() {
     document.querySelectorAll('[data-rich-text]').forEach(initRichText);
 }
 
+function initDonorSegmentFilter() {
+    const filter = document.querySelector('[data-donor-segment-filter]');
+
+    if (!filter || filter.dataset.initialized === 'true') {
+        return;
+    }
+
+    const rows = Array.from(document.querySelectorAll('[data-donor-row]'));
+    const countLabel = document.querySelector('[data-donor-filter-count]');
+    const goldLabel = document.querySelector('[data-donor-filter-gold]');
+    const emptyRow = document.querySelector('[data-donor-filter-empty]');
+
+    if (!countLabel || !goldLabel || !emptyRow) {
+        return;
+    }
+
+    filter.dataset.initialized = 'true';
+
+    const formatNumber = new Intl.NumberFormat('id-ID');
+    const updateDonorList = () => {
+        let visibleCount = 0;
+        let visibleGold = 0;
+        let visibleIndex = 0;
+
+        rows.forEach((row) => {
+            const isVisible = filter.value === 'all' || row.dataset.donorSegment === filter.value;
+
+            row.hidden = !isVisible;
+
+            if (isVisible) {
+                visibleCount++;
+                visibleGold += Number(row.dataset.gold);
+                visibleIndex++;
+                row.querySelector('[data-donor-index]').textContent = String(visibleIndex);
+            }
+        });
+
+        countLabel.textContent = `${formatNumber.format(visibleCount)} gifter`;
+        goldLabel.textContent = `${formatNumber.format(visibleGold)} gold tercatat`;
+        emptyRow.hidden = visibleCount > 0;
+    };
+
+    filter.addEventListener('change', updateDonorList);
+    updateDonorList();
+}
+
 document.addEventListener('DOMContentLoaded', initAllRichText);
 document.addEventListener('livewire:navigated', initAllRichText);
+document.addEventListener('DOMContentLoaded', initDonorSegmentFilter);
+document.addEventListener('livewire:navigated', initDonorSegmentFilter);
 
 window.initRichText = initAllRichText;
 

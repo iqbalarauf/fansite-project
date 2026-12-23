@@ -22,7 +22,7 @@ class TwoFactorLoginResponse implements TwoFactorLoginResponseContract
         if ($user && $user->isContentCreator()) {
             return $request->wantsJson()
                 ? new JsonResponse('', 204)
-                : redirect()->route('pages.index');
+                : redirect()->route('live-streaming.dashboard');
         }
 
         return $request->wantsJson()

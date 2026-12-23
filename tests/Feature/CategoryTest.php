@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ContentSection;
 use App\Models\Category;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -77,5 +78,47 @@ class CategoryTest extends TestCase
             ->assertRedirect(route('content.categories.index', ['type' => 'news']));
 
         $this->assertDatabaseMissing('categories', ['id' => $category->id]);
+    }
+
+    public function test_content_creator_can_only_access_blog_categories(): void
+    {
+        $creator = User::factory()->contentCreator()->create();
+        $newsCategory = Category::query()->create([
+            'type' => 'news',
+            'name' => 'Pengumuman',
+            'slug' => 'pengumuman',
+        ]);
+
+        $this->actingAs($creator)
+            ->get(route('content.categories.index'))
+            ->assertOk()
+            ->assertViewHas('type', ContentSection::Blog)
+            ->assertDontSee('News');
+
+        $this->get(route('content.categories.index', ['type' => 'news']))
+            ->assertForbidden();
+
+        $this->post(route('content.categories.store'), [
+            'type' => 'blog',
+            'name' => 'Cerita',
+            'slug' => 'cerita',
+        ])->assertRedirect(route('content.categories.index', ['type' => 'blog']));
+
+        $this->post(route('content.categories.store'), [
+            'type' => 'news',
+            'name' => 'Berita',
+            'slug' => 'berita',
+        ])->assertForbidden();
+
+        $this->put(route('content.categories.update', $newsCategory->id), [
+            'type' => 'news',
+            'name' => 'Pengumuman Baru',
+            'slug' => 'pengumuman-baru',
+        ])->assertForbidden();
+
+        $this->delete(route('content.categories.destroy', $newsCategory->id))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('categories', ['id' => $newsCategory->id, 'slug' => 'pengumuman']);
     }
 }

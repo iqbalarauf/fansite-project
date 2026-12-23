@@ -21,7 +21,7 @@ class LoginResponse implements LoginResponseContract
         if ($user && $user->isContentCreator()) {
             return $request->wantsJson()
                 ? response()->json(['two_factor' => false])
-                : redirect()->route('pages.index');
+                : redirect()->route('live-streaming.dashboard');
         }
 
         return $request->wantsJson()

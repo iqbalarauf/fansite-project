@@ -100,20 +100,23 @@ Route::middleware(['auth', 'verified', 'block-view-only-writes'])->group(functio
 
         // Live Streaming
         Route::get('live-streaming', [LiveStreamingController::class, 'index'])->name('live-streaming.index');
-        Route::get('live-streaming/dashboard', [LiveStreamingDashboardController::class, 'index'])->name('live-streaming.dashboard');
         Route::get('live-streaming/export', [LiveStreamingController::class, 'export'])->name('live-streaming.export');
         Route::post('live-streaming', [LiveStreamingController::class, 'store'])->name('live-streaming.store');
         Route::post('live-streaming/fetch', [LiveStreamingController::class, 'fetchManually'])->name('live-streaming.fetch-manually');
         Route::put('live-streaming/{liveStreaming}', [LiveStreamingController::class, 'update'])->name('live-streaming.update');
 
-        // Live Recordings (admin-only)
-        Route::get('live-recordings', [LiveRecordingController::class, 'index'])->name('live-recordings.index');
-        Route::get('live-recordings/{recording}/download', [LiveRecordingController::class, 'download'])->name('live-recordings.download');
-        Route::get('live-recordings/{recording}', [LiveRecordingController::class, 'preview'])->name('live-recordings.preview');
+        // Live Recording management
         Route::delete('live-recordings/{recording}', [LiveRecordingController::class, 'destroy'])->name('live-recordings.destroy');
     });
 
-    Route::middleware('role:super_admin,view_only,content_creator')->group(function () {
+    Route::middleware('role:super_admin,view_only,bank_data_admin,content_creator')->group(function () {
+        Route::get('live-streaming/dashboard', [LiveStreamingDashboardController::class, 'index'])->name('live-streaming.dashboard');
+        Route::get('live-recordings', [LiveRecordingController::class, 'index'])->name('live-recordings.index');
+        Route::get('live-recordings/{recording}/download', [LiveRecordingController::class, 'download'])->name('live-recordings.download');
+        Route::get('live-recordings/{recording}', [LiveRecordingController::class, 'preview'])->name('live-recordings.preview');
+    });
+
+    Route::middleware('role:super_admin,view_only')->group(function () {
         Route::get('pages', [CustomPageController::class, 'index'])->name('pages.index');
         Route::view('pages/create', 'custom-pages.admin')->name('pages.create');
         Route::get('pages/{customPage}/edit', [CustomPageController::class, 'edit'])->name('pages.edit');
@@ -129,25 +132,41 @@ Route::middleware(['auth', 'verified', 'block-view-only-writes'])->group(functio
             Route::delete('magazines/{magazine}', [MagazineController::class, 'destroy'])->name('magazines.destroy');
         });
 
-        // Unggah gambar dari rich text editor
-        Route::post('content/editor/image', EditorImageController::class)->name('content.editor.image');
+        Route::prefix('content/news')->name('content.news.')->middleware('feature:news')->group(function (): void {
+            Route::get('/', [PostController::class, 'index'])->defaults('section', ContentSection::News->value)->name('index');
+            Route::get('create', [PostController::class, 'create'])->defaults('section', ContentSection::News->value)->name('create');
+            Route::post('/', [PostController::class, 'store'])->defaults('section', ContentSection::News->value)->name('store');
+            Route::get('{id}/edit', [PostController::class, 'edit'])->defaults('section', ContentSection::News->value)->name('edit');
+            Route::put('{id}', [PostController::class, 'update'])->defaults('section', ContentSection::News->value)->name('update');
+            Route::delete('{id}', [PostController::class, 'destroy'])->defaults('section', ContentSection::News->value)->name('destroy');
+        });
 
-        // Hitung statistic card dari rich text editor
+        Route::get('content/timeline', [TimelineController::class, 'index'])->name('content.timeline.index');
+        Route::post('content/timeline', [TimelineController::class, 'store'])->name('content.timeline.store');
+        Route::put('content/timeline/{timeline}', [TimelineController::class, 'update'])->name('content.timeline.update');
+        Route::delete('content/timeline/{timeline}', [TimelineController::class, 'destroy'])->name('content.timeline.destroy');
+
+        Route::middleware('feature:trivia')->group(function (): void {
+            Route::get('content/trivia', [TriviaController::class, 'index'])->name('content.trivia.index');
+            Route::post('content/trivia', [TriviaController::class, 'store'])->name('content.trivia.store');
+            Route::put('content/trivia/{trivia}', [TriviaController::class, 'update'])->name('content.trivia.update');
+            Route::delete('content/trivia/{trivia}', [TriviaController::class, 'destroy'])->name('content.trivia.destroy');
+        });
+    });
+
+    Route::middleware('role:super_admin,view_only,content_creator')->group(function () {
+        Route::post('content/editor/image', EditorImageController::class)->name('content.editor.image');
         Route::post('content/editor/statistic', EditorStatisticController::class)->name('content.editor.statistic');
 
-        // News & Blog (fitur sama, tabel berbeda)
-        foreach (ContentSection::cases() as $contentSection) {
-            Route::prefix('content/'.$contentSection->value)->name('content.'.$contentSection->value.'.')->middleware('feature:'.$contentSection->value)->group(function () use ($contentSection): void {
-                Route::get('/', [PostController::class, 'index'])->defaults('section', $contentSection->value)->name('index');
-                Route::get('create', [PostController::class, 'create'])->defaults('section', $contentSection->value)->name('create');
-                Route::post('/', [PostController::class, 'store'])->defaults('section', $contentSection->value)->name('store');
-                Route::get('{id}/edit', [PostController::class, 'edit'])->defaults('section', $contentSection->value)->name('edit');
-                Route::put('{id}', [PostController::class, 'update'])->defaults('section', $contentSection->value)->name('update');
-                Route::delete('{id}', [PostController::class, 'destroy'])->defaults('section', $contentSection->value)->name('destroy');
-            });
-        }
+        Route::prefix('content/blog')->name('content.blog.')->middleware('feature:blog')->group(function (): void {
+            Route::get('/', [PostController::class, 'index'])->defaults('section', ContentSection::Blog->value)->name('index');
+            Route::get('create', [PostController::class, 'create'])->defaults('section', ContentSection::Blog->value)->name('create');
+            Route::post('/', [PostController::class, 'store'])->defaults('section', ContentSection::Blog->value)->name('store');
+            Route::get('{id}/edit', [PostController::class, 'edit'])->defaults('section', ContentSection::Blog->value)->name('edit');
+            Route::put('{id}', [PostController::class, 'update'])->defaults('section', ContentSection::Blog->value)->name('update');
+            Route::delete('{id}', [PostController::class, 'destroy'])->defaults('section', ContentSection::Blog->value)->name('destroy');
+        });
 
-        // Kategori (News & Blog)
         Route::prefix('content/categories')->name('content.categories.')->middleware('feature:news,blog')->group(function (): void {
             Route::get('/', [CategoryController::class, 'index'])->name('index');
             Route::post('/', [CategoryController::class, 'store'])->name('store');
@@ -155,7 +174,6 @@ Route::middleware(['auth', 'verified', 'block-view-only-writes'])->group(functio
             Route::delete('{id}', [CategoryController::class, 'destroy'])->name('destroy');
         });
 
-        // Galeri (Foto & Video)
         Route::get('content/gallery', [GalleryController::class, 'index'])->name('content.gallery.index');
         Route::post('content/gallery/photos', [GalleryController::class, 'storePhoto'])->name('content.gallery.photos.store');
         Route::put('content/gallery/photos/{galleryPhoto}', [GalleryController::class, 'updatePhoto'])->name('content.gallery.photos.update');
@@ -163,20 +181,6 @@ Route::middleware(['auth', 'verified', 'block-view-only-writes'])->group(functio
         Route::post('content/gallery/videos', [GalleryController::class, 'storeVideo'])->name('content.gallery.videos.store');
         Route::put('content/gallery/videos/{galleryVideo}', [GalleryController::class, 'updateVideo'])->name('content.gallery.videos.update');
         Route::delete('content/gallery/videos/{galleryVideo}', [GalleryController::class, 'destroyVideo'])->name('content.gallery.videos.destroy');
-
-        // Timeline
-        Route::get('content/timeline', [TimelineController::class, 'index'])->name('content.timeline.index');
-        Route::post('content/timeline', [TimelineController::class, 'store'])->name('content.timeline.store');
-        Route::put('content/timeline/{timeline}', [TimelineController::class, 'update'])->name('content.timeline.update');
-        Route::delete('content/timeline/{timeline}', [TimelineController::class, 'destroy'])->name('content.timeline.destroy');
-
-        // Trivia
-        Route::middleware('feature:trivia')->group(function (): void {
-            Route::get('content/trivia', [TriviaController::class, 'index'])->name('content.trivia.index');
-            Route::post('content/trivia', [TriviaController::class, 'store'])->name('content.trivia.store');
-            Route::put('content/trivia/{trivia}', [TriviaController::class, 'update'])->name('content.trivia.update');
-            Route::delete('content/trivia/{trivia}', [TriviaController::class, 'destroy'])->name('content.trivia.destroy');
-        });
     });
 
     Route::middleware('role:super_admin')->group(function () {

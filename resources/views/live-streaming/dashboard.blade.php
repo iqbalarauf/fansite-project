@@ -404,16 +404,12 @@
                     <div>
                         <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
                             <h3 class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">Daftar gifter per kategori</h3>
-                            <form method="GET" action="{{ route('live-streaming.dashboard') }}" class="flex flex-wrap items-end gap-2">
-                                <input type="hidden" name="period" value="{{ $period }}">
-                                @if ($normalizeGifters)
-                                    <input type="hidden" name="normalize_gifters" value="1">
-                                @endif
+                            <div class="flex flex-wrap items-end gap-2">
                                 <div class="flex flex-col gap-1">
                                     <label for="donor-segment" class="text-xs font-medium text-zinc-600 dark:text-zinc-300">Kategori donatur</label>
                                     <select
                                         id="donor-segment"
-                                        name="donor_segment"
+                                        data-donor-segment-filter
                                         class="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                                     >
                                         <option value="all" @selected($donorSegment === 'all')>Semua kategori</option>
@@ -424,14 +420,11 @@
                                         @endforeach
                                     </select>
                                 </div>
-                                <button type="submit" class="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                                    Tampilkan
-                                </button>
-                            </form>
+                            </div>
                         </div>
                         <div class="mb-3 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                            <span>{{ $formatInt($donorInsights['filtered_count']) }} gifter</span>
-                            <span>{{ $formatInt($donorInsights['filtered_total_gold']) }} gold tercatat</span>
+                            <span data-donor-filter-count aria-live="polite">{{ $formatInt($donorInsights['filtered_count']) }} gifter</span>
+                            <span data-donor-filter-gold>{{ $formatInt($donorInsights['filtered_total_gold']) }} gold tercatat</span>
                         </div>
                         <div class="max-h-[480px] overflow-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
                             <table class="w-full min-w-[480px] text-left text-sm">
@@ -444,16 +437,27 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
-                                    @if ($donorInsights['filtered_donors'] === [])
+                                    @if ($donorInsights['all_donors'] === [])
                                         <tr>
+                                            <td data-donor-filter-empty colspan="4" class="px-3 py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                                                Belum ada gifter pada periode terpilih.
+                                            </td>
+                                        </tr>
+                                    @else
+                                        <tr data-donor-filter-empty @if ($donorInsights['filtered_count'] > 0) hidden @endif>
                                             <td colspan="4" class="px-3 py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
                                                 Tidak ada gifter pada kategori ini untuk periode terpilih.
                                             </td>
                                         </tr>
-                                    @else
-                                        @foreach ($donorInsights['filtered_donors'] as $index => $donor)
-                                            <tr class="text-zinc-700 dark:text-zinc-300">
-                                                <td class="px-3 py-2.5 text-xs text-zinc-400">{{ $index + 1 }}</td>
+                                        @foreach ($donorInsights['all_donors'] as $index => $donor)
+                                            <tr
+                                                data-donor-row
+                                                data-donor-segment="{{ $donor['segment_key'] }}"
+                                                data-gold="{{ $donor['total_gold'] }}"
+                                                @if ($donorSegment !== 'all' && $donor['segment_key'] !== $donorSegment) hidden @endif
+                                                class="text-zinc-700 dark:text-zinc-300"
+                                            >
+                                                <td data-donor-index class="px-3 py-2.5 text-xs text-zinc-400">{{ $index + 1 }}</td>
                                                 <td class="px-3 py-2.5 font-medium">{{ $donor['name'] }}</td>
                                                 <td class="px-3 py-2.5 text-right">{{ $formatInt($donor['lives']) }}</td>
                                                 <td class="px-3 py-2.5 text-right font-semibold text-amber-600 dark:text-amber-400">{{ $formatInt($donor['total_gold']) }}</td>
@@ -467,13 +471,14 @@
 
                     <div>
                         <h3 class="mb-3 text-sm font-semibold text-zinc-800 dark:text-zinc-200">Segmen donatur</h3>
-                        <div class="grid grid-cols-1 gap-x-5 sm:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             @foreach ($donorInsights['segments'] as $segment)
-                                <div class="flex items-center justify-between gap-3 border-b border-zinc-100 py-2.5 last:border-b-0 dark:border-zinc-800">
-                                    <span class="text-sm text-zinc-600 dark:text-zinc-300">{{ $segment['label'] }}</span>
-                                    <span class="shrink-0 text-right text-xs text-zinc-500 dark:text-zinc-400">
-                                        {{ $formatInt($segment['count']) }} orang · {{ $formatInt($segment['total_gold']) }} gold
-                                    </span>
+                                <div class="min-w-0 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/50">
+                                    <div class="truncate text-sm font-medium text-zinc-700 dark:text-zinc-200">{{ $segment['label'] }}</div>
+                                    <div class="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                        <span>{{ $formatInt($segment['count']) }} orang</span>
+                                        <span>{{ $formatInt($segment['total_gold']) }} gold</span>
+                                    </div>
                                 </div>
                             @endforeach
                         </div>

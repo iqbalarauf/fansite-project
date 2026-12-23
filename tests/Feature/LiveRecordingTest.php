@@ -463,6 +463,42 @@ class LiveRecordingTest extends TestCase
         $this->assertDatabaseHas('live_recordings', ['id' => $recording->id]);
     }
 
+    public function test_content_creator_can_preview_and_download_recordings_but_not_delete_them(): void
+    {
+        $contentCreator = User::factory()->contentCreator()->create();
+
+        $recording = $this->makeRecording([
+            'live_slug' => 'saya-kembali-261127200819',
+            'status' => LiveRecordingStatus::Completed->value,
+            'file_path' => 'live/saya-kembali-261127200819.mp4',
+            'started_at' => now()->subHour(),
+        ]);
+        Storage::disk('recordings')->put('live/saya-kembali-261127200819.mp4', 'video-bytes');
+
+        $this->actingAs($contentCreator)
+            ->get(route('live-recordings.index'))
+            ->assertOk()
+            ->assertSee('Oniel')
+            ->assertSee('data-preview-url', false)
+            ->assertSee('data-download-url', false)
+            ->assertDontSee('Hapus');
+
+        $this->actingAs($contentCreator)
+            ->get(route('live-recordings.preview', $recording))
+            ->assertOk();
+
+        $this->actingAs($contentCreator)
+            ->get(route('live-recordings.download', $recording))
+            ->assertOk()
+            ->assertDownload($recording->downloadName());
+
+        $this->actingAs($contentCreator)
+            ->delete(route('live-recordings.destroy', $recording))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('live_recordings', ['id' => $recording->id]);
+    }
+
     public function test_admin_can_preview_and_download_a_completed_recording(): void
     {
         $user = User::factory()->create();

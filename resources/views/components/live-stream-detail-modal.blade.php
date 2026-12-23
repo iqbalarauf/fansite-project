@@ -169,22 +169,25 @@
                 var columns = [el('lsd-senders-left'), el('lsd-senders-right')];
                 columns.forEach(function (column) { column.innerHTML = ''; });
 
-                var senders = Array.isArray(data.top_senders) ? data.top_senders.slice(0, 10) : [];
+                var senders = Array.isArray(data.top_senders) ? data.top_senders : [];
 
                 if (senders.length === 0) {
                     columns[0].innerHTML = '<p class="col-span-2 py-6 text-center text-xs text-zinc-400">Tidak ada data.</p>';
                 } else {
+                    var columnSplit = Math.ceil(senders.length / 2);
+
                     senders.forEach(function (sender, index) {
                         var card = document.createElement('div');
                         card.className = 'flex items-center gap-2 rounded-lg border border-zinc-100 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-800/50';
-                        card.innerHTML = (sender.avatar
+                        card.innerHTML = '<span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-[10px] font-bold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">' + (index + 1) + '</span>'
+                            + (sender.avatar
                             ? '<img src="' + escapeHtml(sender.avatar) + '" alt="' + escapeHtml(sender.name) + '" class="size-8 shrink-0 rounded-full object-cover" loading="lazy">'
                             : '<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs dark:bg-zinc-700">?</span>')
                             + '<div class="min-w-0 flex-1">'
                             + '<p class="truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200">' + escapeHtml(sender.name) + '</p>'
                             + '<p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">' + Number(sender.total_gold || 0).toLocaleString('id-ID') + ' gold</p>'
                             + '</div>';
-                        columns[index < 5 ? 0 : 1].appendChild(card);
+                        columns[index < columnSplit ? 0 : 1].appendChild(card);
                     });
                 }
 

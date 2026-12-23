@@ -48,7 +48,9 @@ class AdminSearchController extends Controller
             ));
         }
 
-        if ($user->canAccessPages()) {
+        if ($user->isContentCreator()) {
+            $this->appendGroup($groups, __('Blog'), $this->posts($query, ContentSection::Blog));
+        } elseif ($user->canAccessPages()) {
             $this->appendGroup($groups, __('Konten'), array_merge(
                 $this->customPages($query),
                 $this->posts($query),
@@ -81,7 +83,15 @@ class AdminSearchController extends Controller
     {
         $items = [];
 
-        if ($user->canAccessMasterData()) {
+        if ($user->isContentCreator()) {
+            $items[] = ['label' => __('Statistik Live'), 'url' => route('live-streaming.dashboard')];
+            $items[] = ['label' => __('Rekaman Live'), 'url' => route('live-recordings.index')];
+            $items[] = ['label' => __('Galeri'), 'url' => route('content.gallery.index')];
+
+            if (SettingBag::featureEnabled('blog')) {
+                $items[] = ['label' => __('Blog'), 'url' => route('content.blog.index')];
+            }
+        } elseif ($user->canAccessMasterData()) {
             $items[] = ['label' => __('Statistik Oshimen'), 'url' => route('dashboard')];
             $items[] = ['label' => __('Show Teater'), 'url' => route('show-teater.index')];
             $items[] = ['label' => __('Setlist & Unit Song'), 'url' => route('show-teater.categories.index')];
@@ -237,16 +247,16 @@ class AdminSearchController extends Controller
     /**
      * @return array<int, array{label: string, description: string, url: string}>
      */
-    private function posts(string $query): array
+    private function posts(string $query, ?ContentSection $section = null): array
     {
         $items = [];
 
-        foreach (ContentSection::cases() as $section) {
-            if (! SettingBag::featureEnabled($section->value)) {
+        foreach ($section === null ? ContentSection::cases() : [$section] as $contentSection) {
+            if (! SettingBag::featureEnabled($contentSection->value)) {
                 continue;
             }
 
-            $model = $section->model();
+            $model = $contentSection->model();
 
             $results = $model::query()
                 ->where(function ($builder) use ($query): void {
@@ -261,8 +271,8 @@ class AdminSearchController extends Controller
                 /** @var Post $post */
                 $items[] = [
                     'label' => $post->title,
-                    'description' => $section->label().' · '.($post->published_at?->format('d M Y') ?? __('Draft')),
-                    'url' => route($section->adminRoute().'.edit', $post->getKey()),
+                    'description' => $contentSection->label().' · '.($post->published_at?->format('d M Y') ?? __('Draft')),
+                    'url' => route($contentSection->adminRoute().'.edit', $post->getKey()),
                 ];
             }
         }

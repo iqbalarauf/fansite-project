@@ -21,8 +21,6 @@ final class LiveStreamingStatsAssembler
 
     private const CACHE_SECONDS = 300;
 
-    private const LEADERBOARD_LIMIT = 10;
-
     /**
      * @var array<string, string>
      */
@@ -78,6 +76,7 @@ final class LiveStreamingStatsAssembler
         $donorInsights['filtered_donors'] = $filteredDonors;
         $donorInsights['filtered_count'] = count($filteredDonors);
         $donorInsights['filtered_total_gold'] = array_sum(array_column($filteredDonors, 'total_gold'));
+        $donorInsights['all_donors'] = $donorInsights['donors'];
         unset($donorInsights['donors']);
         $stats['donorInsights'] = $donorInsights;
 
@@ -145,7 +144,7 @@ final class LiveStreamingStatsAssembler
                 'median' => $this->median($giftCounts),
             ],
             'platformStats' => $platformStats,
-            'leaderboard' => array_slice($topGifters, 0, self::LEADERBOARD_LIMIT),
+            'leaderboard' => $topGifters,
             'donorInsights' => $this->donorInsights($topGifters),
             'dayStats' => $this->dayStats($lives),
             'hourStats' => $this->hourStats($lives),

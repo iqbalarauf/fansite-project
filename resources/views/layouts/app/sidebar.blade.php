@@ -11,23 +11,27 @@
 
         <flux:sidebar sticky collapsible class="border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             <flux:sidebar.header class="pt-6 pb-4">
-                <x-app-logo :sidebar="true" href="{{ auth()->user()?->isContentCreator() ? route('pages.index') : route('dashboard') }}" wire:navigate class="w-full"/>
+                <x-app-logo :sidebar="true" href="{{ auth()->user()?->isContentCreator() ? route('live-streaming.dashboard') : route('dashboard') }}" wire:navigate class="w-full"/>
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                @if (auth()->user()->canAccessMasterData())
+                @if (auth()->user()->canAccessMasterData() || auth()->user()->isContentCreator())
                     <div class="mb-2">
                         <div class="{{ $groupHeading }}">{{ __('Dashboard') }}</div>
                         <div class="{{ $groupItems }}">
-                            <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
-                                {{ __('Statistik Oshimen') }}
-                            </flux:sidebar.item>
+                            @if (auth()->user()->canAccessMasterData())
+                                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
+                                    {{ __('Statistik Oshimen') }}
+                                </flux:sidebar.item>
+                            @endif
                             <flux:sidebar.item icon="chart-bar" :href="route('live-streaming.dashboard')" :current="request()->routeIs('live-streaming.dashboard')" wire:navigate>
                                 {{ __('Statistik Live') }}
                             </flux:sidebar.item>
                         </div>
                     </div>
+                @endif
 
+                @if (auth()->user()->canAccessMasterData())
                     <div class="mb-2">
                         <div class="{{ $groupHeading }}">{{ __('Master Data') }}</div>
                         <div class="{{ $groupItems }}">
@@ -60,22 +64,26 @@
                     <div class="mb-2">
                         <div class="{{ $groupHeading }}">{{ __('Content Management') }}</div>
                         <div class="{{ $groupItems }}">
-                            <flux:sidebar.item icon="rectangle-stack" :href="route('pages.index')" :current="request()->routeIs('pages.*')" wire:navigate>
-                                {{ __('Pages') }}
-                            </flux:sidebar.item>
+                            @unless (auth()->user()?->isContentCreator())
+                                <flux:sidebar.item icon="rectangle-stack" :href="route('pages.index')" :current="request()->routeIs('pages.*')" wire:navigate>
+                                    {{ __('Pages') }}
+                                </flux:sidebar.item>
+                            @endunless
                             <flux:sidebar.item icon="photo" :href="route('content.gallery.index')" :current="request()->routeIs('content.gallery.*')" wire:navigate>
                                 {{ __('Galeri') }}
                             </flux:sidebar.item>
-                            <flux:sidebar.item icon="information-circle" :href="route('about.edit')" :current="request()->routeIs('about.edit')" wire:navigate>
-                            {{ __('Halaman "About"') }}
-                        </flux:sidebar.item>
+                            @if (auth()->user()?->isSuperAdmin())
+                                <flux:sidebar.item icon="information-circle" :href="route('about.edit')" :current="request()->routeIs('about.edit')" wire:navigate>
+                                    {{ __('Halaman "About"') }}
+                                </flux:sidebar.item>
+                            @endif
                         </div>
                     </div>
 
                     <div class="mb-2">
                         <div class="{{ $groupHeading }}">{{ __('Additional Content') }}</div>
                         <div class="{{ $groupItems }}">
-                            @if ($__newsEnabled)
+                            @if ($__newsEnabled && ! auth()->user()?->isContentCreator())
                                 <flux:sidebar.item icon="newspaper" :href="route('content.news.index')" :current="request()->routeIs('content.news.*')" wire:navigate>
                                     {{ __('News') }}
                                 </flux:sidebar.item>
@@ -85,15 +93,17 @@
                                     {{ __('Blog') }}
                                 </flux:sidebar.item>
                             @endif
-                            @if (\App\Support\SettingBag::featureEnabled('magazines'))
+                            @if (\App\Support\SettingBag::featureEnabled('magazines') && ! auth()->user()?->isContentCreator())
                                 <flux:sidebar.item icon="book-open" :href="route('magazines.index')" :current="request()->routeIs('magazines.*')" wire:navigate>
                                     {{ __('Majalah') }}
                                 </flux:sidebar.item>
                             @endif
-                            <flux:sidebar.item icon="clock" :href="route('content.timeline.index')" :current="request()->routeIs('content.timeline.*')" wire:navigate>
-                                {{ __('Timeline') }}
-                            </flux:sidebar.item>
-                            @if ($__triviaEnabled)
+                            @unless (auth()->user()?->isContentCreator())
+                                <flux:sidebar.item icon="clock" :href="route('content.timeline.index')" :current="request()->routeIs('content.timeline.*')" wire:navigate>
+                                    {{ __('Timeline') }}
+                                </flux:sidebar.item>
+                            @endunless
+                            @if ($__triviaEnabled && ! auth()->user()?->isContentCreator())
                                 <flux:sidebar.item icon="question-mark-circle" :href="route('content.trivia.index')" :current="request()->routeIs('content.trivia.*')" wire:navigate>
                                     {{ __('Trivia') }}
                                 </flux:sidebar.item>
