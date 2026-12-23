@@ -34,6 +34,10 @@ class LiveStreamingDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Statistik Live Streaming')
             ->assertSee('Leaderboard Top Gifters')
+            ->assertSee('Analisis Donatur Potensial')
+            ->assertSee('Normalisasi nama gifter')
+            ->assertSee('Kategori donatur')
+            ->assertSee('Pengeluaran gift (gold)')
             ->assertSee('Hari Paling Sering Live')
             ->assertSee('Jam Paling Sering Live')
             ->assertSee('Durasi Live');
@@ -76,6 +80,9 @@ class LiveStreamingDashboardTest extends TestCase
                 'giftStats',
                 'platformStats',
                 'leaderboard',
+                'donorInsights',
+                'donorSegment',
+                'normalizeGifters',
                 'dayStats',
                 'hourStats',
                 'topGift',
@@ -98,6 +105,11 @@ class LiveStreamingDashboardTest extends TestCase
             ->get(route('live-streaming.dashboard', ['period' => 'bogus']))
             ->assertOk()
             ->assertViewHas('period', 'all');
+
+        $this->actingAs($user)
+            ->get(route('live-streaming.dashboard', ['donor_segment' => 'bogus']))
+            ->assertOk()
+            ->assertViewHas('donorSegment', 'all');
     }
 
     public function test_it_aggregates_totals_and_platform_stats(): void
@@ -172,6 +184,89 @@ class LiveStreamingDashboardTest extends TestCase
                 && $leaders[1]['name'] === 'Alice'
                 && $leaders[1]['total_gold'] === 175
                 && $leaders[1]['avatar'] === 'https://cdn.test/alice.png');
+    }
+
+    public function test_normalization_filter_merges_name_variants_without_merging_unrelated_names(): void
+    {
+        $this->makeLive([
+            'live_date' => '2026-11-02',
+            'top_senders' => [
+                ['name' => 'Liau S 🌸', 'total_gold' => 100],
+                ['name' => 'Liau T', 'total_gold' => 75],
+            ],
+        ]);
+        $this->makeLive([
+            'live_date' => '2026-11-03',
+            'top_senders' => [
+                ['name' => 'liau-S', 'total_gold' => 200],
+            ],
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('live-streaming.dashboard'))
+            ->assertOk()
+            ->assertViewHas('donorInsights', fn (array $insights): bool => $insights['supporter_count'] === 3);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('live-streaming.dashboard', ['normalize_gifters' => '1']))
+            ->assertOk()
+            ->assertViewHas('normalizeGifters', true)
+            ->assertViewHas('donorInsights', fn (array $insights): bool => $insights['supporter_count'] === 2
+                && $insights['repeat_supporters'] === 1
+                && $insights['top_potential_donors'] === []);
+    }
+
+    public function test_normalization_keeps_similar_names_separate_when_they_cooccur(): void
+    {
+        $this->makeLive([
+            'live_date' => '2026-11-02',
+            'top_senders' => [
+                ['name' => 'Sam', 'total_gold' => 100],
+                ['name' => 'S.am', 'total_gold' => 50],
+            ],
+        ]);
+        $this->makeLive([
+            'live_date' => '2026-11-03',
+            'top_senders' => [
+                ['name' => 'Sam', 'total_gold' => 200],
+            ],
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('live-streaming.dashboard', ['normalize_gifters' => '1']))
+            ->assertOk()
+            ->assertViewHas('donorInsights', fn (array $insights): bool => $insights['supporter_count'] === 2
+                && $insights['repeat_supporters'] === 1);
+    }
+
+    public function test_it_classifies_recent_repeat_top_gifters_as_potential_donors(): void
+    {
+        $today = Timezone::nowLocal()->startOfDay();
+
+        for ($day = 0; $day < 6; $day++) {
+            $this->makeLive([
+                'live_date' => $today->copy()->subDays($day)->toDateString(),
+                'top_senders' => [
+                    ['name' => 'Gifter Aktif', 'total_gold' => 400],
+                ],
+            ]);
+        }
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('live-streaming.dashboard', ['donor_segment' => 'potential']))
+            ->assertOk()
+            ->assertSee('Daftar gifter per kategori')
+            ->assertSee('Pengeluaran gift (gold)')
+            ->assertSee('Gifter Aktif')
+            ->assertViewHas('donorInsights', fn (array $insights): bool => $insights['supporter_count'] === 1
+                && $insights['potential_count'] === 1
+                && $insights['potential_gold'] === 2400
+                && $insights['selected_segment'] === 'potential'
+                && $insights['filtered_count'] === 1
+                && $insights['filtered_total_gold'] === 2400
+                && $insights['filtered_donors'][0]['name'] === 'Gifter Aktif'
+                && $insights['top_potential_donors'][0]['lives'] === 6
+                && $insights['top_potential_donors'][0]['segment'] === 'Donatur potensial');
     }
 
     public function test_it_finds_the_most_frequent_day_and_start_hour(): void

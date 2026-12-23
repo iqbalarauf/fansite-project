@@ -24,6 +24,20 @@ final class LiveStreamingStatsAssembler
     private const LEADERBOARD_LIMIT = 10;
 
     /**
+     * @var array<string, string>
+     */
+    private const DONOR_SEGMENTS = [
+        'core' => 'Donatur inti',
+        'potential' => 'Donatur potensial',
+        'promising' => 'Baru menjanjikan',
+        'care' => 'Perlu dijaga',
+        'loyal_small' => 'Setia (nilai kecil)',
+        'win_back' => 'Win-back',
+        'one_time' => 'Sekali lewat',
+        'other' => 'Lainnya',
+    ];
+
+    /**
      * Platform yang dikenal oleh tabel live_streaming.
      *
      * @var array<int, string>
@@ -36,31 +50,51 @@ final class LiveStreamingStatsAssembler
     public function assemble(Request $request): array
     {
         $period = (string) $request->get('period', 'all');
+        $normalizeGifters = $request->get('normalize_gifters') === '1';
+        $donorSegment = (string) $request->get('donor_segment', 'all');
 
         if (! in_array($period, self::ALLOWED_PERIODS, true)) {
             $period = 'all';
         }
 
+        if ($donorSegment !== 'all' && ! array_key_exists($donorSegment, self::DONOR_SEGMENTS)) {
+            $donorSegment = 'all';
+        }
+
         [$dateFrom, $dateTo] = $this->resolveRange($period);
 
         $stats = Cache::remember(
-            "live_streaming_stats_{$dateFrom->toDateString()}_{$dateTo->toDateString()}",
+            "live_streaming_stats_v2_{$dateFrom->toDateString()}_{$dateTo->toDateString()}_".(int) $normalizeGifters,
             self::CACHE_SECONDS,
-            fn (): array => $this->build($dateFrom, $dateTo),
+            fn (): array => $this->build($dateFrom, $dateTo, $normalizeGifters),
         );
+
+        $donorInsights = $stats['donorInsights'];
+        $filteredDonors = array_values(array_filter(
+            $donorInsights['donors'],
+            fn (array $donor): bool => $donorSegment === 'all' || $donor['segment_key'] === $donorSegment,
+        ));
+        $donorInsights['selected_segment'] = $donorSegment;
+        $donorInsights['filtered_donors'] = $filteredDonors;
+        $donorInsights['filtered_count'] = count($filteredDonors);
+        $donorInsights['filtered_total_gold'] = array_sum(array_column($filteredDonors, 'total_gold'));
+        unset($donorInsights['donors']);
+        $stats['donorInsights'] = $donorInsights;
 
         return array_merge($stats, [
             'period' => $period,
             'periodLabel' => $this->periodLabel($period),
             'periodFrom' => $dateFrom,
             'periodTo' => $dateTo,
+            'normalizeGifters' => $normalizeGifters,
+            'donorSegment' => $donorSegment,
         ]);
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function build(CarbonInterface $dateFrom, CarbonInterface $dateTo): array
+    private function build(CarbonInterface $dateFrom, CarbonInterface $dateTo, bool $normalizeGifters): array
     {
         $lives = LiveStreaming::query()
             ->whereBetween('live_date', [$dateFrom->toDateString(), $dateTo->toDateString()])
@@ -92,6 +126,7 @@ final class LiveStreamingStatsAssembler
         }
 
         $giftTypes = $this->aggregateGifts($lives);
+        $topGifters = $this->aggregateTopGifters($lives, $normalizeGifters);
 
         return [
             'totalLives' => $lives->count(),
@@ -110,7 +145,8 @@ final class LiveStreamingStatsAssembler
                 'median' => $this->median($giftCounts),
             ],
             'platformStats' => $platformStats,
-            'leaderboard' => $this->leaderboard($lives),
+            'leaderboard' => array_slice($topGifters, 0, self::LEADERBOARD_LIMIT),
+            'donorInsights' => $this->donorInsights($topGifters),
             'dayStats' => $this->dayStats($lives),
             'hourStats' => $this->hourStats($lives),
             'topGift' => $giftTypes[0] ?? null,
@@ -210,16 +246,20 @@ final class LiveStreamingStatsAssembler
     }
 
     /**
-     * Gabungkan top_senders dari semua live menjadi satu leaderboard.
+     * Gabungkan top_senders dari semua live agar dapat dianalisis per supporter.
      *
      * @param  Collection<int, LiveStreaming>  $lives
-     * @return array<int, array{name: string, avatar: ?string, total_gold: int, lives: int, best_gold: int}>
+     * @return array<int, array{name: string, avatar: ?string, total_gold: int, lives: int, best_gold: int, first_seen: ?string, last_seen: ?string, recent_90_gold: int}>
      */
-    private function leaderboard(Collection $lives): array
+    private function aggregateTopGifters(Collection $lives, bool $normalizeNames): array
     {
+        $normalizationCollisions = $normalizeNames ? $this->normalizationCollisions($lives) : [];
         $aggregated = [];
+        $recent90Start = Timezone::nowLocal()->startOfDay()->subDays(89)->toDateString();
 
         foreach ($lives as $live) {
+            $liveDate = $live->live_date?->toDateString();
+
             foreach (($live->top_senders ?? []) as $sender) {
                 if (! is_array($sender)) {
                     continue;
@@ -231,7 +271,16 @@ final class LiveStreamingStatsAssembler
                     continue;
                 }
 
-                $key = mb_strtolower($name);
+                $key = $normalizeNames ? $this->normalizedGifterName($name) : mb_strtolower($name);
+
+                if ($key === '') {
+                    $key = 'raw:'.mb_strtolower($name);
+                }
+
+                if (isset($normalizationCollisions[$key])) {
+                    $key .= '|'.mb_strtolower($name);
+                }
+
                 $gold = (int) ($sender['total_gold'] ?? 0);
 
                 $aggregated[$key] ??= [
@@ -240,11 +289,27 @@ final class LiveStreamingStatsAssembler
                     'total_gold' => 0,
                     'lives' => 0,
                     'best_gold' => 0,
+                    'first_seen' => $liveDate,
+                    'last_seen' => $liveDate,
+                    'recent_90_gold' => 0,
                 ];
 
                 $aggregated[$key]['total_gold'] += $gold;
                 $aggregated[$key]['lives']++;
                 $aggregated[$key]['best_gold'] = max($aggregated[$key]['best_gold'], $gold);
+
+                if ($liveDate !== null) {
+                    $aggregated[$key]['first_seen'] = $aggregated[$key]['first_seen'] === null
+                        ? $liveDate
+                        : min($aggregated[$key]['first_seen'], $liveDate);
+                    $aggregated[$key]['last_seen'] = $aggregated[$key]['last_seen'] === null
+                        ? $liveDate
+                        : max($aggregated[$key]['last_seen'], $liveDate);
+
+                    if ($liveDate >= $recent90Start) {
+                        $aggregated[$key]['recent_90_gold'] += $gold;
+                    }
+                }
 
                 if ($aggregated[$key]['avatar'] === null && filled($sender['avatar'] ?? null)) {
                     $aggregated[$key]['avatar'] = (string) $sender['avatar'];
@@ -257,7 +322,135 @@ final class LiveStreamingStatsAssembler
             fn (array $left, array $right): int => $right['total_gold'] <=> $left['total_gold'],
         );
 
-        return array_slice($aggregated, 0, self::LEADERBOARD_LIMIT);
+        return array_values($aggregated);
+    }
+
+    /**
+     * @param  Collection<int, LiveStreaming>  $lives
+     * @return array<string, true>
+     */
+    private function normalizationCollisions(Collection $lives): array
+    {
+        $collisions = [];
+
+        foreach ($lives as $live) {
+            $variantsByNormalizedName = [];
+
+            foreach (($live->top_senders ?? []) as $sender) {
+                if (! is_array($sender)) {
+                    continue;
+                }
+
+                $name = trim((string) ($sender['name'] ?? ''));
+                $normalizedName = $this->normalizedGifterName($name);
+
+                if ($name !== '' && $normalizedName !== '') {
+                    $variantsByNormalizedName[$normalizedName][mb_strtolower($name)] = true;
+                }
+            }
+
+            foreach ($variantsByNormalizedName as $normalizedName => $variants) {
+                if (count($variants) > 1) {
+                    $collisions[$normalizedName] = true;
+                }
+            }
+        }
+
+        return $collisions;
+    }
+
+    private function normalizedGifterName(string $name): string
+    {
+        $normalizedName = preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower(trim($name)));
+
+        return $normalizedName ?? '';
+    }
+
+    /**
+     * @param  array<int, array{name: string, avatar: ?string, total_gold: int, lives: int, best_gold: int, first_seen: ?string, last_seen: ?string, recent_90_gold: int}>  $topGifters
+     * @return array<string, mixed>
+     */
+    private function donorInsights(array $topGifters): array
+    {
+        $segments = [];
+
+        foreach (self::DONOR_SEGMENTS as $key => $label) {
+            $segments[$key] = [
+                'key' => $key,
+                'label' => $label,
+                'count' => 0,
+                'total_gold' => 0,
+            ];
+        }
+
+        $today = Timezone::nowLocal()->startOfDay();
+        $supporters = [];
+
+        foreach ($topGifters as $gifter) {
+            $daysSinceLast = $gifter['last_seen'] === null
+                ? null
+                : (int) Carbon::parse($gifter['last_seen'])->startOfDay()->diffInDays($today);
+            $daysSinceFirst = $gifter['first_seen'] === null
+                ? null
+                : (int) Carbon::parse($gifter['first_seen'])->startOfDay()->diffInDays($today);
+            $averageGold = $gifter['lives'] > 0 ? $gifter['total_gold'] / $gifter['lives'] : 0;
+            $recentGoldShare = $gifter['total_gold'] > 0
+                ? $gifter['recent_90_gold'] / $gifter['total_gold']
+                : 0;
+
+            $segment = match (true) {
+                $gifter['total_gold'] >= 10000 && $daysSinceLast !== null && $daysSinceLast <= 30 => 'core',
+                $daysSinceLast !== null && $daysSinceLast <= 30
+                    && $gifter['lives'] >= 6
+                    && $gifter['total_gold'] >= 2000 => 'potential',
+                $daysSinceFirst !== null && $daysSinceFirst <= 60
+                    && $gifter['lives'] >= 3
+                    && $gifter['total_gold'] >= 1000 => 'promising',
+                $gifter['total_gold'] >= 3000
+                    && $gifter['lives'] >= 5
+                    && (($daysSinceLast !== null && $daysSinceLast > 30) || $recentGoldShare < 0.15) => 'care',
+                $daysSinceLast !== null && $daysSinceLast <= 30
+                    && $gifter['lives'] >= 15
+                    && $averageGold < 100 => 'loyal_small',
+                $daysSinceLast !== null && $daysSinceLast > 90 && $gifter['total_gold'] >= 1500 => 'win_back',
+                $gifter['lives'] === 1 => 'one_time',
+                default => 'other',
+            };
+
+            $supporters[] = [
+                ...$gifter,
+                'average_gold' => $averageGold,
+                'days_since_last' => $daysSinceLast,
+                'segment_key' => $segment,
+                'segment' => self::DONOR_SEGMENTS[$segment],
+            ];
+
+            $segments[$segment]['count']++;
+            $segments[$segment]['total_gold'] += $gifter['total_gold'];
+        }
+
+        $potentialDonors = array_values(array_filter(
+            $supporters,
+            fn (array $supporter): bool => $supporter['segment_key'] === 'potential',
+        ));
+
+        return [
+            'supporter_count' => count($supporters),
+            'repeat_supporters' => count(array_filter(
+                $supporters,
+                fn (array $supporter): bool => $supporter['lives'] >= 2,
+            )),
+            'active_supporters' => count(array_filter(
+                $supporters,
+                fn (array $supporter): bool => $supporter['days_since_last'] !== null
+                    && $supporter['days_since_last'] <= 30,
+            )),
+            'potential_count' => $segments['potential']['count'],
+            'potential_gold' => $segments['potential']['total_gold'],
+            'top_potential_donors' => array_slice($potentialDonors, 0, 5),
+            'donors' => $supporters,
+            'segments' => array_values($segments),
+        ];
     }
 
     /**
