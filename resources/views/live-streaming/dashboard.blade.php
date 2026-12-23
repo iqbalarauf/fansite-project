@@ -56,7 +56,7 @@
             [
                 'label' => 'Total Gold',
                 'value' => $formatInt($totalGold),
-                'sub' => 'Dari seluruh gift',
+                'sub' => 'dengan estimasi Rp '.$formatInt($totalGold * 1750),
                 'icon' => 'M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
                 'color' => 'yellow',
             ],
@@ -237,38 +237,40 @@
                 </div>
 
                 <div class="admin-card-body">
-                    @forelse ($leaderboard as $index => $sender)
-                        <div class="mb-2 flex items-center gap-3 rounded-lg border border-zinc-100 bg-zinc-50 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/50">
-                            <span class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold
-                                {{ $index === 0 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300' }}">
-                                {{ $index + 1 }}
-                            </span>
-                            @if (! empty($sender['avatar']))
-                                <img src="{{ $sender['avatar'] }}" alt="{{ $sender['name'] }}" class="size-8 shrink-0 rounded-full object-cover" loading="lazy">
-                            @else
-                                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
-                                    {{ mb_substr($sender['name'], 0, 1) }}
+                    <div class="flex max-h-[40rem] flex-col gap-2 overflow-y-auto">
+                        @forelse ($leaderboard as $index => $sender)
+                            <div class="flex h-14 shrink-0 items-center gap-3 rounded-lg border border-zinc-100 bg-zinc-50 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/50">
+                                <span class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold
+                                    {{ $index === 0 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300' }}">
+                                    {{ $index + 1 }}
                                 </span>
-                            @endif
-                            <div class="min-w-0 flex-1">
-                                <div class="truncate text-sm font-semibold text-zinc-800 dark:text-zinc-200">{{ $sender['name'] }}</div>
-                                <div class="text-xs text-zinc-500 dark:text-zinc-400">
-                                    {{ $formatInt($sender['lives']) }}× masuk top gifter · terbaik {{ $formatInt($sender['best_gold']) }} gold
+                                @if (! empty($sender['avatar']))
+                                    <img src="{{ $sender['avatar'] }}" alt="{{ $sender['name'] }}" class="size-8 shrink-0 rounded-full object-cover" loading="lazy">
+                                @else
+                                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
+                                        {{ mb_substr($sender['name'], 0, 1) }}
+                                    </span>
+                                @endif
+                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-semibold text-zinc-800 dark:text-zinc-200">{{ $sender['name'] }}</div>
+                                    <div class="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                        {{ $formatInt($sender['lives']) }}× masuk top gifter · terbaik {{ $formatInt($sender['best_gold']) }} gold
+                                    </div>
+                                </div>
+                                <div class="shrink-0 text-right">
+                                    <div class="text-sm font-bold text-amber-600 dark:text-amber-400">{{ $formatInt($sender['total_gold']) }}</div>
+                                    <div class="text-[11px] text-zinc-400">total gold</div>
                                 </div>
                             </div>
-                            <div class="shrink-0 text-right">
-                                <div class="text-sm font-bold text-amber-600 dark:text-amber-400">{{ $formatInt($sender['total_gold']) }}</div>
-                                <div class="text-[11px] text-zinc-400">total gold</div>
+                        @empty
+                            <div class="flex flex-col items-center justify-center py-10 text-center text-zinc-400">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="mb-2 size-8 text-zinc-300 dark:text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0"/>
+                                </svg>
+                                <p class="text-sm">Belum ada data top gifters dalam periode ini</p>
                             </div>
-                        </div>
-                    @empty
-                        <div class="flex flex-col items-center justify-center py-10 text-center text-zinc-400">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="mb-2 size-8 text-zinc-300 dark:text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0"/>
-                            </svg>
-                            <p class="text-sm">Belum ada data top gifters dalam periode ini</p>
-                        </div>
-                    @endforelse
+                        @endforelse
+                    </div>
                 </div>
             </div>
 
@@ -400,8 +402,8 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                    <div>
+                <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-stretch">
+                    <div class="lg:flex lg:min-h-0 lg:flex-col">
                         <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
                             <h3 class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">Daftar gifter per kategori</h3>
                             <div class="flex flex-wrap items-end gap-2">
@@ -426,7 +428,7 @@
                             <span data-donor-filter-count aria-live="polite">{{ $formatInt($donorInsights['filtered_count']) }} gifter</span>
                             <span data-donor-filter-gold>{{ $formatInt($donorInsights['filtered_total_gold']) }} gold tercatat</span>
                         </div>
-                        <div class="max-h-[480px] overflow-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+                        <div class="max-h-[480px] overflow-auto rounded-lg border border-zinc-200 dark:border-zinc-800 lg:min-h-0 lg:flex-1">
                             <table class="w-full min-w-[480px] text-left text-sm">
                                 <thead class="sticky top-0 bg-zinc-50 text-xs font-medium text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                                     <tr>
@@ -471,7 +473,7 @@
 
                     <div>
                         <h3 class="mb-3 text-sm font-semibold text-zinc-800 dark:text-zinc-200">Segmen donatur</h3>
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-3">
                             @foreach ($donorInsights['segments'] as $segment)
                                 <div class="min-w-0 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/50">
                                     <div class="truncate text-sm font-medium text-zinc-700 dark:text-zinc-200">{{ $segment['label'] }}</div>
