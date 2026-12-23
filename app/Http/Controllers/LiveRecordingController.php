@@ -58,7 +58,7 @@ class LiveRecordingController extends Controller
             'recordings' => $recordings,
             'filters' => $filters,
             'statuses' => LiveRecordingStatus::cases(),
-            'retentionDays' => max(1, (int) config('live-recording.retention_days', 14)),
+            'retentionDays' => max(1, (int) config('live-recording.retention_days', 3)),
             'recordingEnabled' => (bool) config('live-recording.enabled'),
         ]);
     }

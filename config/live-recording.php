@@ -31,7 +31,7 @@ return [
     /*
     | Rekaman yang lebih lama dari jumlah hari ini akan dihapus otomatis.
     */
-    'retention_days' => (int) env('LIVE_RECORDING_RETENTION_DAYS', 14),
+    'retention_days' => (int) env('LIVE_RECORDING_RETENTION_DAYS', 3),
 
     /*
     | Batas aman agar proses ffmpeg tidak berjalan selamanya ketika API gagal
