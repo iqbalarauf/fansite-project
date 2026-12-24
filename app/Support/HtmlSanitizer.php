@@ -10,7 +10,7 @@ use DOMNode;
  * Sanitizer HTML berbasis DOM (tanpa dependensi eksternal).
  *
  * - Profil `article`: untuk konten artikel (News/Blog) — tag rich-text editor.
- * - Profil `embed`: untuk blok "embed" page builder — lebih longgar (iframe, style).
+ * - Profil `embed`: untuk blok "embed" page builder — iframe dengan host allowlist ketat.
  *
  * Membuang <script>/event handler/protokol berbahaya dan tag di luar whitelist.
  */
@@ -44,10 +44,25 @@ final class HtmlSanitizer
     private const ARTICLE_ATTRS = [
         'a' => ['href', 'target', 'rel', 'title'],
         'img' => ['src', 'alt', 'title', 'width', 'height', 'loading'],
+        'iframe' => ['id', 'src', 'width', 'height', 'allow', 'allowfullscreen', 'frameborder', 'loading', 'referrerpolicy', 'sandbox', 'scrolling', 'title'],
         'th' => ['colspan', 'rowspan', 'scope'],
         'td' => ['colspan', 'rowspan'],
         'ol' => ['start', 'type'],
         'blockquote' => ['cite'],
+    ];
+
+    /**
+     * Host iframe yang diizinkan untuk embed YouTube/X pada konten artikel.
+     *
+     * @var array<int, string>
+     */
+    private const ARTICLE_IFRAME_HOSTS = [
+        'youtube.com',
+        'www.youtube.com',
+        'youtube-nocookie.com',
+        'www.youtube-nocookie.com',
+        'platform.twitter.com',
+        'platform.x.com',
     ];
 
     /**
@@ -83,7 +98,7 @@ final class HtmlSanitizer
     private const ARTICLE_TAGS = [
         'p', 'br', 'span', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'del', 'ins',
         'sub', 'sup', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote',
-        'pre', 'code', 'a', 'img', 'hr', 'figure', 'figcaption', 'table', 'thead',
+        'pre', 'code', 'a', 'img', 'iframe', 'hr', 'figure', 'figcaption', 'table', 'thead',
         'tbody', 'tfoot', 'tr', 'th', 'td', 'div', 'mark',
     ];
 
@@ -180,6 +195,21 @@ final class HtmlSanitizer
             }
 
             self::cleanAttributes($child, $tag, $allowedAttrs[$tag] ?? [], $isEmbed);
+
+            if ($tag === 'iframe') {
+                if (! self::isAllowedIframe($child->getAttribute('src'))) {
+                    $node->removeChild($child);
+
+                    continue;
+                }
+
+                $child->setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups');
+
+                if (! $isEmbed) {
+                    // Cegah scrollbar internal iframe embed (termasuk konten lama sebelum atribut ini ditambahkan).
+                    $child->setAttribute('scrolling', 'no');
+                }
+            }
         }
     }
 
@@ -198,10 +228,6 @@ final class HtmlSanitizer
             $name = strtolower($attribute->nodeName);
             $allowed = in_array($name, self::GLOBAL_ATTRS, true) || in_array($name, $allowedAttrs, true);
 
-            if ($isEmbed && (str_starts_with($name, 'data-') || $name === 'style')) {
-                $allowed = true;
-            }
-
             // Statistic cards pada konten artikel memakai data-stat-* (whitelist ketat).
             if (! $isEmbed && in_array($name, self::ARTICLE_STAT_ATTRS, true)) {
                 $allowed = true;
@@ -218,6 +244,13 @@ final class HtmlSanitizer
             }
 
             $value = (string) $attribute->value;
+
+            // ID iframe embed X dipakai untuk mencocokkan pesan resize twttr.private.resize.
+            if ($name === 'id' && preg_match('/^twitter-embed-\d+$/', $value) !== 1) {
+                $element->removeAttribute($attribute->nodeName);
+
+                continue;
+            }
 
             if ($name === 'style') {
                 if (preg_match('/expression\s*\(|javascript:|vbscript:|url\s*\(\s*[\'"]?\s*(?:javascript|vbscript|data):/i', $value)) {
@@ -248,5 +281,45 @@ final class HtmlSanitizer
         return ! str_starts_with($normalized, 'javascript:')
             && ! str_starts_with($normalized, 'vbscript:')
             && ! str_starts_with($normalized, 'data:');
+    }
+
+    private static function isAllowedIframe(string $url): bool
+    {
+        $parts = parse_url(trim($url));
+
+        if (! is_array($parts)) {
+            return false;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        $path = (string) ($parts['path'] ?? '');
+
+        if ($scheme !== 'https' || isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])) {
+            return false;
+        }
+
+        if (! in_array($host, self::ARTICLE_IFRAME_HOSTS, true)) {
+            return false;
+        }
+
+        $query = [];
+
+        if (! empty($parts['query'])) {
+            parse_str((string) $parts['query'], $query);
+        }
+
+        if (str_contains($host, 'youtube')) {
+            if ($path === '/embed/videoseries') {
+                return is_string($query['list'] ?? null) && $query['list'] !== '';
+            }
+
+            return preg_match('#^/embed/[A-Za-z0-9_-]{6,}$#', $path) === 1;
+        }
+
+        return in_array($host, ['platform.twitter.com', 'platform.x.com'], true)
+            && $path === '/embed/Tweet.html'
+            && is_string($query['id'] ?? null)
+            && preg_match('/^\d+$/', $query['id']) === 1;
     }
 }

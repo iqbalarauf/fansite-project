@@ -78,7 +78,6 @@
                         <tr>
                             <th class="px-4 py-3 text-start">{{ __('User') }}</th>
                             <th class="px-4 py-3 text-start">{{ __('Role') }}</th>
-                            <th class="px-4 py-3 text-start">{{ __('Status Email') }}</th>
                             <th class="px-4 py-3 text-start">{{ __('Terdaftar') }}</th>
                             <th class="px-4 py-3 text-end">{{ __('Aksi') }}</th>
                         </tr>
@@ -119,17 +118,6 @@
                                     <flux:badge size="sm" :color="$badgeColor">
                                         {{ $user->role?->label() ?? $user->role?->value }}
                                     </flux:badge>
-                                </td>
-                                <td class="px-4 py-3">
-                                    @if ($user->email_verified_at)
-                                        <flux:badge size="sm" color="green" icon="check">
-                                            {{ __('Terverifikasi') }}
-                                        </flux:badge>
-                                    @else
-                                        <flux:badge size="sm" color="zinc">
-                                            {{ __('Belum Verifikasi') }}
-                                        </flux:badge>
-                                    @endif
                                 </td>
                                 <td class="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">
                                     {{ $user->created_at?->timezone(\App\Support\Timezone::display())?->format('d M Y, H:i') ?? '-' }}
@@ -172,7 +160,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-4 py-16 text-center text-zinc-500 dark:text-zinc-400">
+                                <td colspan="4" class="px-4 py-16 text-center text-zinc-500 dark:text-zinc-400">
                                     <div class="flex flex-col items-center gap-3">
                                         <flux:icon.users class="size-10 text-zinc-300 dark:text-zinc-600" />
                                         <p class="font-medium">{{ __('Tidak ada user ditemukan') }}</p>

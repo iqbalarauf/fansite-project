@@ -435,17 +435,19 @@ class FetchStreamingInfo extends Command
         $fans = $gifts['fans'] ?? null;
 
         if (is_array($fans) && $fans !== []) {
+            $fans = array_values(array_filter($fans, 'is_array'));
+            usort(
+                $fans,
+                fn (array $left, array $right): int => $this->topSenderGold($right) <=> $this->topSenderGold($left),
+            );
+
             $mapped = [];
 
-            foreach (array_slice($fans, 0, 10) as $fan) {
-                if (! is_array($fan)) {
-                    continue;
-                }
-
+            foreach ($fans as $fan) {
                 $mapped[] = [
                     'name' => (string) ($fan['name'] ?? ''),
                     'avatar' => $fan['avatar_url'] ?? ($fan['avatar'] ?? null),
-                    'total_gold' => (int) ($fan['gold'] ?? ($fan['total_gold'] ?? ($fan['observed_gold'] ?? 0))),
+                    'total_gold' => $this->topSenderGold($fan),
                 ];
             }
 
@@ -484,7 +486,15 @@ class FetchStreamingInfo extends Command
 
         usort($mapped, fn (array $left, array $right): int => $right['total_gold'] <=> $left['total_gold']);
 
-        return array_slice($mapped, 0, 10);
+        return $mapped;
+    }
+
+    /**
+     * @param  array<string, mixed>  $sender
+     */
+    private function topSenderGold(array $sender): int
+    {
+        return (int) ($sender['gold'] ?? ($sender['total_gold'] ?? ($sender['observed_gold'] ?? 0)));
     }
 
     /**

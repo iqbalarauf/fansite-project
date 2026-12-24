@@ -50,7 +50,7 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticated();
     }
 
-    public function test_content_creator_is_redirected_to_pages_after_login(): void
+    public function test_content_creator_is_redirected_to_live_streaming_dashboard_after_login(): void
     {
         $user = User::factory()->contentCreator()->create();
 
@@ -61,7 +61,7 @@ class AuthenticationTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('pages.index', absolute: false));
+            ->assertRedirect(route('live-streaming.dashboard', absolute: false));
 
         $this->assertAuthenticated();
     }

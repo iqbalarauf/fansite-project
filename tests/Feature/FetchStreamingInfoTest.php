@@ -70,6 +70,58 @@ class FetchStreamingInfoTest extends TestCase
         $this->assertSame(220, $live->top_senders[0]['total_gold']);
     }
 
+    public function test_it_saves_all_fan_ranks_sorted_by_gold(): void
+    {
+        $this->setShortname('Oniel');
+        $fans = array_map(
+            fn (int $rank): array => [
+                'name' => 'Gifter '.$rank,
+                'gold' => $rank * 100,
+            ],
+            range(1, 12),
+        );
+        $this->fakeApi([$this->item()], ['idn-oniel-1' => $this->gifts(['fans' => $fans])]);
+
+        $this->artisan('app:fetch-streaming-info')->assertExitCode(0);
+
+        $senders = LiveStreaming::query()->firstOrFail()->top_senders;
+
+        $this->assertCount(12, $senders);
+        $this->assertSame('Gifter 12', $senders[0]['name']);
+        $this->assertSame('Gifter 1', $senders[11]['name']);
+    }
+
+    public function test_it_saves_all_fallback_sender_ranks(): void
+    {
+        $this->setShortname('Oniel');
+        $users = [];
+        $gifts = [];
+
+        foreach (range(1, 12) as $rank) {
+            $users[] = ['id' => 'u'.$rank, 'name' => 'Gifter '.$rank];
+            $gifts[] = [
+                'user_id' => 'u'.$rank,
+                'gifts' => [['point' => $rank * 100, 'num' => 1]],
+            ];
+        }
+
+        $this->fakeApi([$this->item()], [
+            'idn-oniel-1' => $this->gifts([
+                'fans' => [],
+                'users' => $users,
+                'gifts' => $gifts,
+            ]),
+        ]);
+
+        $this->artisan('app:fetch-streaming-info')->assertExitCode(0);
+
+        $senders = LiveStreaming::query()->firstOrFail()->top_senders;
+
+        $this->assertCount(12, $senders);
+        $this->assertSame('Gifter 12', $senders[0]['name']);
+        $this->assertSame('Gifter 1', $senders[11]['name']);
+    }
+
     public function test_it_uses_the_recent_list_and_gifts_endpoints_for_the_matched_username(): void
     {
         $this->setShortname('Oniel');
@@ -211,8 +263,10 @@ class FetchStreamingInfoTest extends TestCase
 
         $response = $this->post(route('live-streaming.fetch-manually'));
 
-        $response->assertOk()->assertJsonPath('success', true);
-        $this->assertStringContainsString('1 data live streaming ditambahkan', (string) $response->json('message'));
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'Data live streaming berhasil diperbarui.');
+        $this->assertStringNotContainsString('1 data live streaming ditambahkan', (string) $response->json('message'));
     }
 
     private function setShortname(string $value): void

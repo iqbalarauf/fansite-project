@@ -49,7 +49,7 @@ final class HeroLink
         return match ($type) {
             'page' => self::pageUrl($value),
             'list' => self::listUrl($value),
-            default => $value,
+            default => LinkUrl::isValid($value) ? $value : null,
         };
     }
 

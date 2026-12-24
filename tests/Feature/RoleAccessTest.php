@@ -35,17 +35,53 @@ class RoleAccessTest extends TestCase
         $this->actingAs($user)->get(route('pages.index'))->assertForbidden();
     }
 
-    public function test_content_creator_can_only_access_pages(): void
+    public function test_content_creator_can_access_only_allowed_management_pages_and_live_views(): void
     {
         $user = User::factory()->contentCreator()->create();
 
-        $this->actingAs($user)->get(route('pages.index'))->assertOk();
+        $this->actingAs($user)->get(route('pages.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('content.blog.index'))->assertOk();
+        $this->actingAs($user)->get(route('content.blog.create'))->assertOk();
+        $this->actingAs($user)->get(route('content.gallery.index'))->assertOk();
+        $this->actingAs($user)->get(route('content.news.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('content.news.create'))->assertForbidden();
+        $this->actingAs($user)->get(route('content.timeline.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('content.trivia.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('magazines.index'))->assertForbidden();
+
+        $this->actingAs($user)
+            ->get(route('live-recordings.index'))
+            ->assertOk()
+            ->assertSee('Rekaman Live');
+
+        $this->actingAs($user)
+            ->get(route('live-streaming.dashboard'))
+            ->assertOk()
+            ->assertSee('Statistik Live')
+            ->assertDontSee('Statistik Oshimen');
 
         $this->actingAs($user)->get(route('dashboard'))->assertForbidden();
         $this->actingAs($user)->get(route('show-teater.index'))->assertForbidden();
         $this->actingAs($user)->get(route('meet-greet-events.index'))->assertForbidden();
         $this->actingAs($user)->get(route('concert-events.index'))->assertForbidden();
         $this->actingAs($user)->get(route('live-streaming.index'))->assertForbidden();
+    }
+
+    public function test_content_creator_sidebar_contains_only_permitted_sections(): void
+    {
+        $this->actingAs(User::factory()->contentCreator()->create());
+
+        $this->get(route('live-streaming.dashboard'))
+            ->assertOk()
+            ->assertSee('Statistik Live')
+            ->assertSee('Rekaman Live')
+            ->assertSee('Blog')
+            ->assertSee('Galeri')
+            ->assertDontSee('Pages')
+            ->assertDontSee('News')
+            ->assertDontSee('Majalah')
+            ->assertDontSee('Timeline')
+            ->assertDontSee('Trivia');
     }
 
     public function test_view_only_can_access_every_page_but_cannot_submit_mutating_requests(): void

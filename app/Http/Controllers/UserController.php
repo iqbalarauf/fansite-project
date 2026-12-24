@@ -56,10 +56,11 @@ class UserController extends Controller
             'role' => $validated['role'],
         ]);
 
-        $user->sendEmailVerificationNotification();
+        $user->email_verified_at = now();
+        $user->save();
 
         return redirect()->route('users.index')
-            ->with('success', 'User '.$validated['name'].' berhasil ditambahkan. Verifikasi email telah dikirim ke '.$validated['email'].'.');
+            ->with('success', 'User '.$validated['name'].' berhasil ditambahkan.');
     }
 
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
@@ -79,9 +80,15 @@ class UserController extends Controller
             return back()->withErrors(['role' => 'Super Admin terakhir tidak dapat diturunkan rolenya.']);
         }
 
+        $emailChanged = $user->email !== $validated['email'];
+
         $user->name = $validated['name'];
         $user->email = $validated['email'];
         $user->role = UserRole::from($validated['role']);
+
+        if ($emailChanged) {
+            $user->email_verified_at = now();
+        }
 
         if (! empty($validated['password'])) {
             $user->password = $validated['password'];

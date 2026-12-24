@@ -4,6 +4,7 @@ use App\Models\CustomPage;
 use App\Models\MenuItem;
 use App\Models\Photobooth;
 use App\Support\HeaderMenu;
+use App\Support\LinkUrl;
 use App\Support\SettingBag;
 use App\Support\SettingsStore;
 use Flux\Flux;
@@ -82,6 +83,12 @@ new #[Title('Header Menu')] class extends Component
             'parentId' => ['nullable', 'integer', Rule::exists('menu_items', 'id')],
             'sortOrder' => ['integer', 'min:0'],
         ]);
+
+        if ($validated['type'] === MenuItem::TYPE_LINK && ! LinkUrl::isValid($validated['url'] ?? null)) {
+            $this->addError('url', __('Masukkan URL http(s) atau path internal (/...).'));
+
+            return;
+        }
 
         $payload = [
             'label' => $validated['label'],

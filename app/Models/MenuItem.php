@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\HeaderMenu;
+use App\Support\LinkUrl;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -75,7 +76,7 @@ class MenuItem extends Model
     public function resolvedUrl(): ?string
     {
         return match ($this->type) {
-            self::TYPE_LINK => $this->url ?: null,
+            self::TYPE_LINK => $this->url && LinkUrl::isValid($this->url) ? $this->url : null,
             self::TYPE_GROUP => null,
             self::TYPE_PAGE => $this->page && $this->page->status === 'published' ? route('custom-pages.show', $this->page->slug) : null,
             self::TYPE_PAGE_LIST => HeaderMenu::builtInUrl($this->target),

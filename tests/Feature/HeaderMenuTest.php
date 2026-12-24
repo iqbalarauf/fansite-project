@@ -343,6 +343,29 @@ class HeaderMenuTest extends TestCase
             ->assertDontSee('Halaman Majalah');
     }
 
+    public function test_menu_link_rejects_unsafe_url_schemes(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::header-menu.index')
+            ->set('label', 'Unsafe Link')
+            ->set('type', 'link')
+            ->set('url', 'javascript:alert(1)')
+            ->call('save')
+            ->assertHasErrors('url');
+
+        $this->assertDatabaseMissing('menu_items', ['label' => 'Unsafe Link']);
+
+        Livewire::test('pages::header-menu.index')
+            ->set('label', 'Data Link')
+            ->set('type', 'link')
+            ->set('url', 'data:text/html,<script>alert(1)</script>')
+            ->call('save')
+            ->assertHasErrors('url');
+
+        $this->assertDatabaseMissing('menu_items', ['label' => 'Data Link']);
+    }
+
     private function enableCustomMode(): void
     {
         DB::table('app_settings')->updateOrInsert(

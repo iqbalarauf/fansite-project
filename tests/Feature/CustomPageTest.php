@@ -907,6 +907,130 @@ class CustomPageTest extends TestCase
             ->assertSee('Klik Saya');
     }
 
+    public function test_button_accepts_internal_path_and_renders_without_new_tab(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::page-builder.index')
+            ->set('title', 'Halaman Tombol Internal')
+            ->call('addBlock', 'button')
+            ->set('blocks.1.data.label', 'Lihat Jadwal')
+            ->set('blocks.1.data.url', '/jadwal')
+            ->call('save', 'published')
+            ->assertHasNoErrors();
+
+        $page = CustomPage::query()->firstOrFail();
+
+        $this->get(route('custom-pages.show', $page))
+            ->assertOk()
+            ->assertSee('href="/jadwal"', false)
+            ->assertSee('Lihat Jadwal')
+            ->assertDontSee('href="/jadwal" target="_blank"', false);
+    }
+
+    public function test_button_rejects_protocol_relative_and_javascript_urls(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::page-builder.index')
+            ->set('title', 'Halaman Tombol Invalid')
+            ->call('addBlock', 'button')
+            ->set('blocks.1.data.label', 'Tombol')
+            ->set('blocks.1.data.url', '//evil.test/path')
+            ->call('save', 'published')
+            ->assertHasErrors(['blocks.1.data.url']);
+
+        Livewire::test('pages::page-builder.index')
+            ->set('title', 'Halaman Tombol Invalid')
+            ->call('addBlock', 'button')
+            ->set('blocks.1.data.label', 'Tombol')
+            ->set('blocks.1.data.url', 'javascript:alert(1)')
+            ->call('save', 'published')
+            ->assertHasErrors(['blocks.1.data.url']);
+
+        $this->assertDatabaseCount('custom_pages', 0);
+    }
+
+    public function test_internal_embed_renders_magazine_trivia_and_merchandise_cards(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $magazineId = DB::table('magazines')->insertGetId([
+            'title' => 'Edisi Spesial',
+            'slug' => 'edisi-spesial',
+            'description' => 'Deskripsi majalah spesial',
+            'file_path' => 'magazines/edisi-spesial.pdf',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $triviaId = DB::table('trivias')->insertGetId([
+            'title' => 'Fakta Unik',
+            'description' => 'Deskripsi trivia unik',
+            'image' => 'trivia/fakta.jpg',
+            'sort_order' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $productId = DB::table('merchandise_products')->insertGetId([
+            'name' => 'Lightstick',
+            'slug' => 'lightstick',
+            'description' => 'Deskripsi produk lightstick',
+            'price' => 150000,
+            'images' => json_encode(['merchandise/lightstick.jpg']),
+            'shop_url' => 'https://shop.example/lightstick',
+            'is_active' => true,
+            'sort_order' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        Livewire::test('pages::page-builder.index')
+            ->set('title', 'Halaman Embed Internal')
+            ->call('addBlock', 'internal_embed')
+            ->set('blocks.1.data.content_type', 'magazine')
+            ->set('blocks.1.data.item_id', $magazineId)
+            ->call('addBlock', 'internal_embed')
+            ->set('blocks.2.data.content_type', 'trivia')
+            ->set('blocks.2.data.item_id', $triviaId)
+            ->call('addBlock', 'internal_embed')
+            ->set('blocks.3.data.content_type', 'merchandise')
+            ->set('blocks.3.data.item_id', $productId)
+            ->call('save', 'published')
+            ->assertHasNoErrors();
+
+        $page = CustomPage::query()->firstOrFail();
+
+        $this->get(route('custom-pages.show', $page))
+            ->assertOk()
+            ->assertSee('Edisi Spesial')
+            ->assertSee('Deskripsi majalah spesial')
+            ->assertSee(route('magazine.show', 'edisi-spesial'), false)
+            ->assertSee(route('magazine.download', 'edisi-spesial'), false)
+            ->assertSee('Fakta Unik')
+            ->assertSee('Deskripsi trivia unik')
+            ->assertSee('openMediaLightbox', false)
+            ->assertSee('/storage/trivia/fakta.jpg', false)
+            ->assertSee('Lightstick')
+            ->assertSee('Rp 150.000')
+            ->assertSee(route('merchandise.show', 'lightstick'), false)
+            ->assertSee('https://shop.example/lightstick', false);
+    }
+
+    public function test_nested_internal_embed_requires_a_valid_item(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::page-builder.index')
+            ->set('title', 'Halaman Embed Internal Invalid')
+            ->call('addBlockToContainer', 0, 0, 'internal_embed')
+            ->set('blocks.0.data.columns.0.blocks.0.data.content_type', 'merchandise')
+            ->set('blocks.0.data.columns.0.blocks.0.data.item_id', 999)
+            ->call('save', 'published')
+            ->assertHasErrors(['blocks.0.data.columns.0.blocks.0.data.item_id']);
+
+        $this->assertDatabaseCount('custom_pages', 0);
+    }
+
     public function test_image_display_modes_render_expected_classes(): void
     {
         $render = fn (string $display): string => Blade::render('<x-custom-page-block :block="$block" />', [

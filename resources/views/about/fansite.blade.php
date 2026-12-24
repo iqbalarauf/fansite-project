@@ -113,10 +113,10 @@
                     <h2 class="text-3xl font-black leading-tight text-white sm:text-4xl">{{ $fanbaseCtaTitle }}</h2>
                     <div class="mt-8 flex flex-wrap justify-center gap-4">
                         @if ($fanbaseCtaButton1Text)
-                            <a href="{{ $fanbaseCtaButton1Link }}" target="_blank" rel="noopener" class="rounded-full bg-yellow-300 px-6 py-3 text-sm font-bold text-slate-900 shadow-lg shadow-yellow-200/40 transition hover:bg-yellow-200">{{ $fanbaseCtaButton1Text }}</a>
+                            <a href="{{ $fanbaseCtaButton1Link }}" @if (\App\Support\LinkUrl::isExternal($fanbaseCtaButton1Link)) target="_blank" rel="noopener" @endif class="rounded-full bg-yellow-300 px-6 py-3 text-sm font-bold text-slate-900 shadow-lg shadow-yellow-200/40 transition hover:bg-yellow-200">{{ $fanbaseCtaButton1Text }}</a>
                         @endif
                         @if ($fanbaseCtaButton2Text)
-                            <a href="{{ $fanbaseCtaButton2Link }}" target="_blank" rel="noopener" class="rounded-full border border-white/40 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/15">{{ $fanbaseCtaButton2Text }}</a>
+                            <a href="{{ $fanbaseCtaButton2Link }}" @if (\App\Support\LinkUrl::isExternal($fanbaseCtaButton2Link)) target="_blank" rel="noopener" @endif class="rounded-full border border-white/40 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/15">{{ $fanbaseCtaButton2Text }}</a>
                         @endif
                     </div>
                 </div>

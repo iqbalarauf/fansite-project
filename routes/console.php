@@ -10,14 +10,20 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Detail live streaming (/api/recent) cukup dipanggil dua kali sehari.
-Schedule::command('app:fetch-streaming-info')->twiceDaily(0, 12)->withoutOverlapping();
+// Detail live streaming (/api/recent) disinkronkan setiap jam.
+Schedule::command('app:fetch-streaming-info')->hourly()->withoutOverlapping();
 
-// Status live (/api/now_live) dipanggil setiap 10 menit.
-Schedule::command('app:check-member-live')->everyTenMinutes()->withoutOverlapping();
+// Status live (/api/now_live) dicek setiap menit.
+Schedule::command('app:check-member-live')->everyMinute()->withoutOverlapping();
 
-// Data show teater disinkronkan sekali sehari.
+// Data show teater (/api/theater) disinkronkan sekali sehari.
 Schedule::command('app:fetch-theater-shows')->daily()->withoutOverlapping();
+
+// Rekaman live oshimen: deteksi live baru, hentikan yang selesai, lalu bersihkan
+// rekaman lama. Command tetap aman dijalankan saat fitur dinonaktifkan.
+Schedule::command('app:record-member-live')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('app:finalize-live-recordings')->everyMinute()->withoutOverlapping();
+Schedule::command('app:prune-live-recordings')->dailyAt('03:15')->withoutOverlapping();
 
 Schedule::command('app:sync-google-sheets')->hourly()->withoutOverlapping();
 

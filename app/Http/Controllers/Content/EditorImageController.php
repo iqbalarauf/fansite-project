@@ -18,7 +18,7 @@ class EditorImageController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'image' => ['required', 'image', 'max:5120'],
+            'image' => ['required', 'image', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
         ], [
             'image.required' => 'Gambar wajib diunggah.',
             'image.image' => 'Berkas harus berupa gambar.',

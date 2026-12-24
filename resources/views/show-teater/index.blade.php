@@ -13,28 +13,17 @@
                     Export to Excel
                 </flux:button>
 
-                {{-- Fetch Data Dropdown: JKT48Connect API atau FANSIGHT API --}}
-                <flux:dropdown position="bottom" align="end">
-                    <flux:button
-                        id="btn-fetch"
-                        variant="filled"
-                        icon="arrow-path"
-                        class="bg-orange-500 hover:bg-orange-600 text-white border-0"
-                        :disabled="auth()->user()?->isViewOnly()"
-                    >
-                        Fetch Data
-                    </flux:button>
-
-                    <flux:menu>
-                        <flux:menu.heading>Sumber Data</flux:menu.heading>
-                        <flux:menu.item icon="server" onclick="fetchData('jkt48connect')">
-                            JKT48Connect API
-                        </flux:menu.item>
-                        <flux:menu.item icon="globe-alt" onclick="fetchData('fansight')">
-                            FANSIGHT API
-                        </flux:menu.item>
-                    </flux:menu>
-                </flux:dropdown>
+                {{-- Fetch Data: JKT48Connect API --}}
+                <flux:button
+                    id="btn-fetch"
+                    variant="filled"
+                    icon="arrow-path"
+                    class="bg-orange-500 hover:bg-orange-600 text-white border-0"
+                    :disabled="auth()->user()?->isViewOnly()"
+                    onclick="fetchData()"
+                >
+                    Fetch Data
+                </flux:button>
 
                 {{-- Add Show Modal Trigger --}}
                 <flux:modal.trigger name="modal-create-show">
@@ -140,7 +129,7 @@
                     <table class="admin-table">
                         <thead class="admin-table-head">
                         <tr>
-                            <th class="admin-table-header">SHOW ID</th>
+                            <th class="admin-table-header">NO.</th>
                             <th class="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">TANGGAL</th>
                             <th class="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">SETLIST</th>
                             <th class="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">UNIT SONG</th>
@@ -577,8 +566,8 @@
     <script>
         const CSRF_TOKEN = '{{ csrf_token() }}';
 
-        // ------ Fetch Data ------
-        function fetchData(source = 'jkt48connect') {
+        // ------ Fetch Data (JKT48Connect API) ------
+        function fetchData() {
             const btn = document.getElementById('btn-fetch');
             if (!btn) return;
 
@@ -589,7 +578,7 @@
             fetch('{{ route('show-teater.fetch-manually') }}', {
                 method: 'POST',
                 headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ source: source }),
+                body: JSON.stringify({ source: 'jkt48connect' }),
             })
             .then(r => r.json())
             .then(data => {

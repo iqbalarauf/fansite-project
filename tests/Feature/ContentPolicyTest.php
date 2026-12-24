@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\BlogPost;
 use App\Models\CustomPage;
 use App\Models\GalleryPhoto;
 use App\Models\GalleryVideo;
@@ -65,25 +66,31 @@ class ContentPolicyTest extends TestCase
         $this->assertTrue(Gate::forUser($admin)->allows('forceDelete', $post));
     }
 
-    public function test_content_creator_can_only_modify_own_or_unclaimed_content(): void
+    public function test_content_creator_can_only_modify_own_or_unclaimed_blog_content(): void
     {
         $creator = User::factory()->contentCreator()->create();
         $otherCreator = User::factory()->contentCreator()->create();
 
         $this->actingAs($creator);
-        $post = NewsPost::query()->create([
-            'title' => 'Berita',
-            'slug' => 'berita',
+        $post = BlogPost::query()->create([
+            'title' => 'Catatan',
+            'slug' => 'catatan',
             'status' => 'draft',
         ]);
 
         $this->assertSame($creator->id, $post->created_by);
 
-        $this->assertTrue(Gate::forUser($creator)->allows('create', NewsPost::class));
+        $this->assertTrue(Gate::forUser($creator)->allows('create', BlogPost::class));
         $this->assertTrue(Gate::forUser($creator)->allows('update', $post));
+        $this->assertFalse(Gate::forUser($creator)->allows('create', NewsPost::class));
         $this->assertFalse(Gate::forUser($otherCreator)->allows('update', $post));
         $this->assertFalse(Gate::forUser($otherCreator)->allows('delete', $post));
-        $this->assertTrue(Gate::forUser($otherCreator)->allows('update', $this->unclaimedPost()));
+        $this->assertFalse(Gate::forUser($creator)->allows('viewAny', NewsPost::class));
+        $this->assertTrue(Gate::forUser($otherCreator)->allows('update', new BlogPost([
+            'title' => 'Tanpa Pemilik',
+            'slug' => 'tanpa-pemilik',
+            'status' => 'draft',
+        ])));
     }
 
     public function test_only_super_admin_can_restore_or_force_delete_content(): void
@@ -119,7 +126,7 @@ class ContentPolicyTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_magazine_controller_allows_creator_to_modify_own_magazine(): void
+    public function test_magazine_controller_blocks_creator_from_modifying_own_magazine(): void
     {
         $creator = User::factory()->contentCreator()->create();
 
@@ -133,9 +140,9 @@ class ContentPolicyTest extends TestCase
 
         $this->actingAs($creator)
             ->put(route('magazines.update', $magazine), ['slug' => 'majalah-baru'])
-            ->assertRedirect(route('magazines.index'));
+            ->assertForbidden();
 
-        $this->assertSame('majalah-baru', $magazine->fresh()->slug);
+        $this->assertSame('majalah', $magazine->fresh()->slug);
     }
 
     public function test_custom_page_controller_blocks_content_creator_from_deleting_others_page(): void
@@ -158,18 +165,23 @@ class ContentPolicyTest extends TestCase
         $this->assertNotSoftDeleted($page);
     }
 
-    public function test_content_creator_can_manage_gallery_timeline_and_trivia(): void
+    public function test_content_creator_can_manage_gallery_but_not_timeline_or_trivia(): void
     {
         $creator = User::factory()->contentCreator()->create();
         $viewer = User::factory()->viewOnly()->create();
 
-        foreach ([GalleryPhoto::class, GalleryVideo::class, Timeline::class, Trivia::class] as $model) {
+        foreach ([GalleryPhoto::class, GalleryVideo::class] as $model) {
             $this->assertTrue(Gate::forUser($creator)->allows('create', $model), $model);
             $this->assertFalse(Gate::forUser($viewer)->allows('create', $model), $model);
         }
+
+        foreach ([Timeline::class, Trivia::class] as $model) {
+            $this->assertFalse(Gate::forUser($creator)->allows('create', $model), $model);
+            $this->assertFalse(Gate::forUser($creator)->allows('viewAny', $model), $model);
+        }
     }
 
-    public function test_timeline_controller_allows_creator_to_delete_and_blocks_view_only(): void
+    public function test_timeline_controller_blocks_content_creator_and_view_only(): void
     {
         $creator = User::factory()->contentCreator()->create();
 
@@ -181,9 +193,9 @@ class ContentPolicyTest extends TestCase
 
         $this->actingAs($creator)
             ->delete(route('content.timeline.destroy', $timeline))
-            ->assertRedirect(route('content.timeline.index'));
+            ->assertForbidden();
 
-        $this->assertSoftDeleted($timeline);
+        $this->assertNotSoftDeleted($timeline);
 
         $viewer = User::factory()->viewOnly()->create();
         $other = Timeline::query()->create([

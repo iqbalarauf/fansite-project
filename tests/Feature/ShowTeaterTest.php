@@ -12,6 +12,27 @@ class ShowTeaterTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_fetch_data_button_uses_jkt48connect_only(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('show-teater.index'))
+            ->assertOk()
+            ->assertSee('id="btn-fetch"', false)
+            ->assertSee('onclick="fetchData()"', false)
+            ->assertSee("source: 'jkt48connect'", false);
+    }
+
+    public function test_fetch_manually_rejects_non_jkt48connect_source(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->post(route('show-teater.fetch-manually'), ['source' => 'fansight'])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Sumber data tidak valid.');
+    }
+
     public function test_storing_double_unit_songs_uses_semicolon_separator(): void
     {
         $user = User::factory()->create();

@@ -2,6 +2,7 @@
 
 use App\Models\CustomPage;
 use App\Support\ImageOptimizer;
+use App\Support\LinkUrl;
 use App\Support\SettingBag;
 use App\Support\SettingsStore;
 use Flux\Flux;
@@ -214,7 +215,7 @@ new #[Title('About Settings')] class extends Component
         $this->validate([
             'idolName' => ['required', 'string', 'max:255'],
             'idolShortname' => ['nullable', 'string', 'max:100'],
-            'idolPhotoUpload' => ['nullable', 'image', 'max:3072'],
+            'idolPhotoUpload' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'idolDescription' => ['nullable', 'string'],
             'idolAchievements' => ['nullable', 'string'],
             'idolDiscography' => ['nullable', 'string'],
@@ -235,7 +236,7 @@ new #[Title('About Settings')] class extends Component
             'kabeshaItems.*.duration_from' => ['nullable', 'date'],
             'kabeshaItems.*.duration_to' => ['nullable', 'date', 'after_or_equal:kabeshaItems.*.duration_from'],
             'kabeshaPhotoUploads' => ['nullable', 'array'],
-            'kabeshaPhotoUploads.*' => ['image', 'max:3072'],
+            'kabeshaPhotoUploads.*' => ['image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
         ]);
 
         if ($this->idolPhotoUpload) {
@@ -289,7 +290,7 @@ new #[Title('About Settings')] class extends Component
     {
         $this->validate([
             'fanbaseName' => ['required', 'string', 'max:255'],
-            'fanbaseLogoUpload' => ['nullable', 'image', 'max:3072'],
+            'fanbaseLogoUpload' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'fanbaseInstagram' => ['nullable', 'url', 'max:255'],
             'fanbaseTwitter' => ['nullable', 'url', 'max:255'],
             'fanbaseTiktok' => ['nullable', 'url', 'max:255'],
@@ -301,21 +302,39 @@ new #[Title('About Settings')] class extends Component
             'fanbaseGalleryItems' => ['nullable', 'array', 'max:20'],
             'fanbaseGalleryItems.*.caption' => ['nullable', 'string', 'max:255'],
             'fanbaseGalleryUploads' => ['nullable', 'array', 'max:20'],
-            'fanbaseGalleryUploads.*' => ['image', 'max:3072'],
+            'fanbaseGalleryUploads.*' => ['image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'fanbaseHistoryEnabled' => ['boolean'],
             'fanbaseHistorySource' => ['required', 'in:custom,default'],
             'fanbaseHistoryCustomPageId' => ['nullable', 'integer', 'exists:custom_pages,id'],
             'fanbaseHistoryItems' => ['nullable', 'array', 'max:20'],
             'fanbaseHistoryItems.*.description' => ['nullable', 'string', 'max:255'],
             'fanbaseHistoryUploads' => ['nullable', 'array', 'max:20'],
-            'fanbaseHistoryUploads.*' => ['image', 'max:3072'],
+            'fanbaseHistoryUploads.*' => ['image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'fanbaseCtaEnabled' => ['boolean'],
-            'fanbaseCtaBackgroundUpload' => ['nullable', 'image', 'max:3072'],
+            'fanbaseCtaBackgroundUpload' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'fanbaseCtaTitle' => ['nullable', 'string', 'max:255'],
             'fanbaseCtaButton1Text' => ['nullable', 'string', 'max:255'],
-            'fanbaseCtaButton1Link' => ['nullable', 'url', 'max:255'],
+            'fanbaseCtaButton1Link' => [
+                'nullable',
+                'string',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (filled($value) && ! LinkUrl::isValid((string) $value)) {
+                        $fail(__('Enter a valid URL or internal path (/...).'));
+                    }
+                },
+            ],
             'fanbaseCtaButton2Text' => ['nullable', 'string', 'max:255'],
-            'fanbaseCtaButton2Link' => ['nullable', 'url', 'max:255'],
+            'fanbaseCtaButton2Link' => [
+                'nullable',
+                'string',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (filled($value) && ! LinkUrl::isValid((string) $value)) {
+                        $fail(__('Enter a valid URL or internal path (/...).'));
+                    }
+                },
+            ],
             'idolShowTeaterEnabled' => ['boolean'],
             'idolUnitSongEnabled' => ['boolean'],
             'idolCentersEnabled' => ['boolean'],
@@ -1068,13 +1087,15 @@ new #[Title('About Settings')] class extends Component
 
                                 <div class="grid gap-4 md:grid-cols-2">
                                     <flux:input wire:model="fanbaseCtaButton1Text" :label="__('Button 1 Text')" type="text" />
-                                    <flux:input wire:model="fanbaseCtaButton1Link" :label="__('Button 1 Link')" type="url" placeholder="https://..." />
+                                    <flux:input wire:model="fanbaseCtaButton1Link" :label="__('Button 1 Link')" type="text" placeholder="/jadwal atau https://..." />
                                 </div>
 
                                 <div class="grid gap-4 md:grid-cols-2">
                                     <flux:input wire:model="fanbaseCtaButton2Text" :label="__('Button 2 Text')" type="text" />
-                                    <flux:input wire:model="fanbaseCtaButton2Link" :label="__('Button 2 Link')" type="url" placeholder="https://..." />
+                                    <flux:input wire:model="fanbaseCtaButton2Link" :label="__('Button 2 Link')" type="text" placeholder="/jadwal atau https://..." />
                                 </div>
+
+                                <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Gunakan URL lengkap (https://...) atau path internal yang diawali "/" (contoh: /jadwal, /about/fansite).') }}</flux:text>
                             </div>
                         @endif
                     </div>

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CategoryRequest;
 use App\Models\Category;
 use App\Support\ListingQuery;
+use App\Support\SettingBag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,8 +16,13 @@ class CategoryController extends Controller
 {
     public function index(Request $request): View
     {
-        $type = ContentSection::tryFrom((string) $request->string('type', ContentSection::News->value))
-            ?? ContentSection::News;
+        $defaultType = $request->user()?->isContentCreator()
+            ? ContentSection::Blog
+            : ContentSection::News;
+        $type = ContentSection::tryFrom((string) $request->get('type', $defaultType->value))
+            ?? $defaultType;
+
+        $this->authorizeCreatorType($request, $type);
 
         $filters = ListingQuery::from($request, ['name', 'created_at'], 'name');
 
@@ -41,27 +47,49 @@ class CategoryController extends Controller
 
     public function store(CategoryRequest $request): RedirectResponse
     {
-        Category::query()->create($request->validated());
+        $validated = $request->validated();
+        $type = ContentSection::from($validated['type']);
+        $this->authorizeCreatorType($request, $type);
 
-        return redirect()->route('content.categories.index', ['type' => $request->validated('type')])
+        Category::query()->create($validated);
+
+        return redirect()->route('content.categories.index', ['type' => $type->value])
             ->with('success', 'Kategori berhasil ditambahkan.');
     }
 
     public function update(CategoryRequest $request, int $id): RedirectResponse
     {
-        Category::query()->findOrFail($id)->update($request->validated());
+        $category = Category::query()->findOrFail($id);
+        $this->authorizeCreatorType($request, ContentSection::from($category->type));
 
-        return redirect()->route('content.categories.index', ['type' => $request->validated('type')])
+        $validated = $request->validated();
+        $type = ContentSection::from($validated['type']);
+        $this->authorizeCreatorType($request, $type);
+        $category->update($validated);
+
+        return redirect()->route('content.categories.index', ['type' => $type->value])
             ->with('success', 'Kategori berhasil diupdate.');
     }
 
-    public function destroy(int $id): RedirectResponse
+    public function destroy(Request $request, int $id): RedirectResponse
     {
         $category = Category::query()->findOrFail($id);
-        $type = $category->type;
+        $type = ContentSection::from($category->type);
+        $this->authorizeCreatorType($request, $type);
+
         $category->delete();
 
-        return redirect()->route('content.categories.index', ['type' => $type])
+        return redirect()->route('content.categories.index', ['type' => $type->value])
             ->with('success', 'Kategori berhasil dihapus.');
+    }
+
+    private function authorizeCreatorType(Request $request, ContentSection $type): void
+    {
+        if (! $request->user()?->isContentCreator()) {
+            return;
+        }
+
+        abort_unless($type === ContentSection::Blog, 403);
+        abort_unless(SettingBag::featureEnabled(ContentSection::Blog->value), 404);
     }
 }

@@ -17,6 +17,7 @@
         ['command' => 'codeBlock', 'icon' => 'code-bracket', 'label' => 'Blok Kode'],
         ['command' => 'link', 'icon' => 'link', 'label' => 'Tautan'],
         ['command' => 'image', 'icon' => 'photo', 'label' => 'Gambar'],
+        ['command' => 'embed', 'icon' => 'play-circle', 'label' => 'Embed YouTube / X'],
         ['command' => 'undo', 'icon' => 'arrow-uturn-left', 'label' => 'Undo'],
         ['command' => 'redo', 'icon' => 'arrow-uturn-right', 'label' => 'Redo'],
         ['command' => 'clear', 'icon' => 'trash', 'label' => 'Bersihkan Format'],
@@ -80,6 +81,27 @@
     <div data-rich-text-canvas class="rich-content min-h-64 max-w-none px-4 py-3 focus:outline-none"></div>
 
     <textarea data-rich-text-input name="{{ $name }}" data-placeholder="{{ $placeholder }}" class="hidden">{{ $value }}</textarea>
+
+    <div data-embed-dialog class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+        <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
+            <flux:heading size="lg">Embed YouTube / X</flux:heading>
+            <flux:subheading>Tempel tautan video YouTube atau postingan X/Twitter. Tautan akan diubah menjadi embed.</flux:subheading>
+
+            <div class="mt-5 space-y-4">
+                <div>
+                    <flux:label for="embed-url">URL</flux:label>
+                    <flux:input id="embed-url" data-embed-field="url" type="url" placeholder="https://www.youtube.com/watch?v=..." class="mt-1" />
+                </div>
+
+                <p data-embed-error class="hidden text-sm text-red-600 dark:text-red-400"></p>
+            </div>
+
+            <div class="mt-6 flex items-center justify-end gap-3">
+                <flux:button type="button" data-embed-cancel variant="ghost">Batal</flux:button>
+                <flux:button type="button" data-embed-insert variant="primary">Sisipkan</flux:button>
+            </div>
+        </div>
+    </div>
 
     @if ($statistics)
         <div data-stat-dialog class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">

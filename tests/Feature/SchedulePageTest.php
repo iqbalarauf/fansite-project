@@ -156,7 +156,12 @@ class SchedulePageTest extends TestCase
             ->assertSee('openLiveStreamDetailModal', false)
             ->assertSee('live-stream-detail-modal', false)
             ->assertSee('data-detail=', false)
-            ->assertSee('Angklung', false);
+            ->assertSee('Informasi Sesi')
+            ->assertSee('&quot;max_viewers&quot;:1234', false)
+            ->assertDontSee('Top Gifter')
+            ->assertDontSee('Gift List')
+            ->assertDontSee('Angklung')
+            ->assertDontSee('Wetee');
     }
 
     private function seedMonth(): void

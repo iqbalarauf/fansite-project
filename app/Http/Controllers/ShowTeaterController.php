@@ -16,6 +16,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class ShowTeaterController extends Controller
 {
@@ -28,6 +30,7 @@ class ShowTeaterController extends Controller
         $sortBy = $request->get('sort_by', 'show_id');
         $sortDir = $request->get('sort_dir', 'desc');
         $perPage = (int) $request->get('per_page', 10);
+        $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 10;
 
         // Validate sortable columns
         $allowedSorts = ['show_id', 'show_date', 'setlist'];
@@ -175,7 +178,7 @@ class ShowTeaterController extends Controller
 
             try {
                 $date = Carbon::parse($show->show_date)->translatedFormat('d F Y');
-            } catch (\Throwable $exception) {
+            } catch (Throwable $exception) {
                 // Keep the original value if parsing fails.
             }
 
@@ -435,7 +438,7 @@ class ShowTeaterController extends Controller
     {
         $source = (string) $request->input('source', 'jkt48connect');
 
-        if (! in_array($source, ['jkt48connect', 'fansight'], true)) {
+        if ($source !== 'jkt48connect') {
             return response()->json([
                 'success' => false,
                 'message' => 'Sumber data tidak valid.',
@@ -443,13 +446,14 @@ class ShowTeaterController extends Controller
         }
 
         try {
-            $exitCode = Artisan::call('app:fetch-theater-shows', ['--source' => $source]);
-            $output = Artisan::output();
+            $exitCode = Artisan::call('app:fetch-theater-shows');
 
             if ($exitCode !== 0) {
+                Log::error('Fetch show teater gagal.', ['exit_code' => $exitCode]);
+
                 return response()->json([
                     'success' => false,
-                    'message' => trim($output) ?: 'Gagal mengambil data dari API JKT48.',
+                    'message' => 'Gagal mengambil data show teater.',
                 ], 500);
             }
 
@@ -460,21 +464,17 @@ class ShowTeaterController extends Controller
 
             Cache::flush();
 
-            $message = trim($output);
-
-            if ($message === '') {
-                $message = 'Data berhasil di-fetch!';
-            }
-
             return response()->json([
                 'success' => true,
-                'message' => $message,
+                'message' => 'Data show teater berhasil diperbarui.',
                 'timestamp' => now(),
             ]);
-        } catch (\Exception $e) {
+        } catch (Throwable $exception) {
+            report($exception);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Error fetching data: '.$e->getMessage(),
+                'message' => 'Terjadi kesalahan saat memproses data show teater.',
             ], 500);
         }
     }

@@ -15,24 +15,24 @@ trait AuthorizesContent
         return $user->isSuperAdmin() ? true : null;
     }
 
-    public function viewAny(User $user): bool
+    public function viewAny(User $user, mixed $content = null): bool
     {
-        return $user->canAccessPages();
+        return $this->canAccessContent($user, $content);
     }
 
-    public function view(User $user): bool
+    public function view(User $user, mixed $content = null): bool
     {
-        return $user->canAccessPages();
+        return $this->canAccessContent($user, $content);
     }
 
-    public function create(User $user): bool
+    public function create(User $user, mixed $content = null): bool
     {
-        return $this->canManage($user);
+        return $this->canManage($user, $content);
     }
 
     public function update(User $user, mixed $content): bool
     {
-        return $this->canManage($user) && $this->ownsOrIsUnclaimed($user, $content);
+        return $this->canManage($user, $content) && $this->ownsOrIsUnclaimed($user, $content);
     }
 
     public function delete(User $user, mixed $content): bool
@@ -53,9 +53,14 @@ trait AuthorizesContent
     /**
      * Peran yang boleh membaca tidak otomatis boleh menulis (View Only).
      */
-    protected function canManage(User $user): bool
+    protected function canManage(User $user, mixed $content = null): bool
     {
-        return $user->canAccessPages() && ! $user->isReadOnly();
+        return $this->canAccessContent($user, $content) && ! $user->isReadOnly();
+    }
+
+    protected function canAccessContent(User $user, mixed $content = null): bool
+    {
+        return $user->canAccessPages();
     }
 
     /**

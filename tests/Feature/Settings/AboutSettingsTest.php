@@ -185,6 +185,37 @@ class AboutSettingsTest extends TestCase
             ->assertSee('https://tiktok.com/@wota', false);
     }
 
+    public function test_fansite_cta_links_accept_internal_paths_and_reject_invalid_urls(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::about.manage')
+            ->set('activeTab', 'fansite')
+            ->set('fanbaseName', 'Wota Nusantara')
+            ->set('fanbaseCtaEnabled', true)
+            ->set('fanbaseCtaTitle', 'Gabung sekarang')
+            ->set('fanbaseCtaButton1Text', 'Lihat Jadwal')
+            ->set('fanbaseCtaButton1Link', '/schedule')
+            ->set('fanbaseCtaButton2Text', 'Tentang Fansite')
+            ->set('fanbaseCtaButton2Link', '/about/fansite')
+            ->call('saveFansite')
+            ->assertHasNoErrors();
+
+        $settings = DB::table('about_settings')->pluck('value', 'key');
+
+        $this->assertSame('/schedule', $settings['fanbase_cta_button1_link']);
+        $this->assertSame('/about/fansite', $settings['fanbase_cta_button2_link']);
+
+        Livewire::test('pages::about.manage')
+            ->set('activeTab', 'fansite')
+            ->set('fanbaseName', 'Wota Nusantara')
+            ->set('fanbaseCtaEnabled', true)
+            ->set('fanbaseCtaTitle', 'Gabung sekarang')
+            ->set('fanbaseCtaButton1Link', 'javascript:alert(1)')
+            ->call('saveFansite')
+            ->assertHasErrors(['fanbaseCtaButton1Link']);
+    }
+
     public function test_fansite_social_media_links_must_be_valid_urls(): void
     {
         $this->actingAs(User::factory()->create());
