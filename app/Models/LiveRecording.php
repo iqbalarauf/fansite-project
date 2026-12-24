@@ -6,6 +6,7 @@ use App\Enums\LiveRecordingStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -53,6 +54,11 @@ class LiveRecording extends Model
             LiveRecordingStatus::Recording->value,
             LiveRecordingStatus::Stopping->value,
         ]);
+    }
+
+    public function transcripts(): HasMany
+    {
+        return $this->hasMany(LiveTranscript::class, 'live_recording_id');
     }
 
     public function isCompleted(): bool

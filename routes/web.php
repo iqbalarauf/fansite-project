@@ -16,6 +16,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LiveRecordingController;
 use App\Http\Controllers\LiveStreamingController;
 use App\Http\Controllers\LiveStreamingDashboardController;
+use App\Http\Controllers\LiveTranscriptController;
 use App\Http\Controllers\MagazineController;
 use App\Http\Controllers\MeetGreetEventsController;
 use App\Http\Controllers\MerchandiseController;
@@ -104,6 +105,9 @@ Route::middleware(['auth', 'block-view-only-writes'])->group(function () {
         Route::post('live-streaming', [LiveStreamingController::class, 'store'])->name('live-streaming.store');
         Route::post('live-streaming/fetch', [LiveStreamingController::class, 'fetchManually'])->name('live-streaming.fetch-manually');
         Route::put('live-streaming/{liveStreaming}', [LiveStreamingController::class, 'update'])->name('live-streaming.update');
+        Route::get('live-streaming/{liveStreaming}/transcript', [LiveTranscriptController::class, 'show'])->name('live-streaming.transcript.show');
+        Route::post('live-streaming/{liveStreaming}/transcript/upload', [LiveTranscriptController::class, 'upload'])->name('live-streaming.transcript.upload');
+        Route::post('live-streaming/{liveStreaming}/transcript/transcribe', [LiveTranscriptController::class, 'transcribe'])->name('live-streaming.transcript.transcribe');
 
         // Live Recording management
         Route::delete('live-recordings/{recording}', [LiveRecordingController::class, 'destroy'])->name('live-recordings.destroy');

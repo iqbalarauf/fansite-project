@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class LiveStreaming extends Model
 {
@@ -39,6 +40,14 @@ class LiveStreaming extends Model
         'gifts' => 'array',
         'top_senders' => 'array',
     ];
+
+    /**
+     * Transkrip live (upload manual atau hasil speech-to-text).
+     */
+    public function transcript(): HasOne
+    {
+        return $this->hasOne(LiveTranscript::class, 'live_streaming_id');
+    }
 
     /**
      * Payload detail untuk modal (dipakai dashboard & schedule).
