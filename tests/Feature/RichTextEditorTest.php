@@ -21,7 +21,7 @@ class RichTextEditorTest extends TestCase
         $commands = [
             'bold', 'italic', 'underline', 'strike', 'h2', 'h3',
             'bulletList', 'orderedList', 'blockquote', 'codeBlock',
-            'link', 'image', 'undo', 'redo', 'clear',
+            'link', 'image', 'embed', 'undo', 'redo', 'clear',
         ];
 
         foreach ($commands as $command) {
@@ -40,6 +40,16 @@ class RichTextEditorTest extends TestCase
         $this->assertStringContainsString('data-rich-text-image-input', $html);
         $this->assertStringContainsString('data-image-upload-url=', $html);
         $this->assertStringContainsString('content/editor/image', $html);
+    }
+
+    public function test_embed_dialog_is_available_without_statistics(): void
+    {
+        $html = Blade::render('<x-rich-text-editor name="content" />');
+
+        $this->assertStringContainsString('data-rich-text-command="embed"', $html);
+        $this->assertStringContainsString('data-embed-dialog', $html);
+        $this->assertStringContainsString('data-embed-field="url"', $html);
+        $this->assertStringContainsString('data-embed-insert', $html);
     }
 
     public function test_statistic_card_is_opt_in(): void

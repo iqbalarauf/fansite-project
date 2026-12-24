@@ -2,6 +2,7 @@
 
 use App\Models\CustomPage;
 use App\Support\ImageOptimizer;
+use App\Support\LinkUrl;
 use App\Support\SettingBag;
 use App\Support\SettingsStore;
 use Flux\Flux;
@@ -313,9 +314,27 @@ new #[Title('About Settings')] class extends Component
             'fanbaseCtaBackgroundUpload' => ['nullable', 'image', 'max:3072'],
             'fanbaseCtaTitle' => ['nullable', 'string', 'max:255'],
             'fanbaseCtaButton1Text' => ['nullable', 'string', 'max:255'],
-            'fanbaseCtaButton1Link' => ['nullable', 'url', 'max:255'],
+            'fanbaseCtaButton1Link' => [
+                'nullable',
+                'string',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (filled($value) && ! LinkUrl::isValid((string) $value)) {
+                        $fail(__('Enter a valid URL or internal path (/...).'));
+                    }
+                },
+            ],
             'fanbaseCtaButton2Text' => ['nullable', 'string', 'max:255'],
-            'fanbaseCtaButton2Link' => ['nullable', 'url', 'max:255'],
+            'fanbaseCtaButton2Link' => [
+                'nullable',
+                'string',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (filled($value) && ! LinkUrl::isValid((string) $value)) {
+                        $fail(__('Enter a valid URL or internal path (/...).'));
+                    }
+                },
+            ],
             'idolShowTeaterEnabled' => ['boolean'],
             'idolUnitSongEnabled' => ['boolean'],
             'idolCentersEnabled' => ['boolean'],
@@ -1068,13 +1087,15 @@ new #[Title('About Settings')] class extends Component
 
                                 <div class="grid gap-4 md:grid-cols-2">
                                     <flux:input wire:model="fanbaseCtaButton1Text" :label="__('Button 1 Text')" type="text" />
-                                    <flux:input wire:model="fanbaseCtaButton1Link" :label="__('Button 1 Link')" type="url" placeholder="https://..." />
+                                    <flux:input wire:model="fanbaseCtaButton1Link" :label="__('Button 1 Link')" type="text" placeholder="/jadwal atau https://..." />
                                 </div>
 
                                 <div class="grid gap-4 md:grid-cols-2">
                                     <flux:input wire:model="fanbaseCtaButton2Text" :label="__('Button 2 Text')" type="text" />
-                                    <flux:input wire:model="fanbaseCtaButton2Link" :label="__('Button 2 Link')" type="url" placeholder="https://..." />
+                                    <flux:input wire:model="fanbaseCtaButton2Link" :label="__('Button 2 Link')" type="text" placeholder="/jadwal atau https://..." />
                                 </div>
+
+                                <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Gunakan URL lengkap (https://...) atau path internal yang diawali "/" (contoh: /jadwal, /about/fansite).') }}</flux:text>
                             </div>
                         @endif
                     </div>

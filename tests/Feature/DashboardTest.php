@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\ShowTeaterInsights;
 use App\Support\Timezone;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
@@ -58,7 +59,69 @@ class DashboardTest extends TestCase
             'pastEvents',
             'upcomingEvents',
             'upcomingShows',
+            'showTeaterInsights',
         ]);
+    }
+
+    public function test_show_teater_insights_summarize_show_history(): void
+    {
+        $rows = [
+            [1, '2026-08-01'],
+            [2, '2026-08-02'],
+            [3, '2026-08-02'],
+            [4, '2026-08-03'],
+            [5, '2026-08-20'],
+            [6, '2026-08-21'],
+            [7, '2026-09-10'],
+            [8, '2026-09-18'],
+            [9, '2026-09-19'],
+            [10, '2026-09-20'],
+            [11, '2026-09-25'],
+        ];
+
+        DB::table('show_teater')->insert(array_map(
+            fn (array $row): array => [
+                'show_id' => $row[0],
+                'show_date' => $row[1],
+                'setlist' => 'Show '.$row[0],
+            ],
+            $rows,
+        ));
+
+        $insights = (new ShowTeaterInsights)->summarize('2026-09-20');
+
+        $this->assertSame(10, $insights['total_shows']);
+        $this->assertSame('2026-08-01', $insights['first_show']);
+        $this->assertSame('2026-09-20', $insights['last_show']);
+        $this->assertSame(['count' => 4, 'start_date' => '2026-08-01', 'end_date' => '2026-08-03'], $insights['long_streak']);
+        $this->assertSame(['days' => 20, 'from' => '2026-08-21', 'to' => '2026-09-10'], $insights['longest_gap']);
+        $this->assertSame(['month' => '2026-08', 'label' => 'Agustus 2026', 'count' => 6], $insights['busiest_month']);
+        $this->assertSame(['day' => 'Minggu', 'count' => 3], $insights['most_common_day']);
+        $this->assertSame(['count' => 4, 'from' => '2026-08-22', 'to' => '2026-09-20'], $insights['last_30_days']);
+    }
+
+    public function test_dashboard_show_teater_card_is_clickable_and_renders_insights_modal(): void
+    {
+        $this->travelTo(Carbon::parse('2026-09-20 12:00:00', 'Asia/Jakarta'));
+
+        DB::table('show_teater')->insert([
+            ['show_id' => 1, 'show_date' => '2026-08-02', 'setlist' => 'Show A'],
+            ['show_id' => 2, 'show_date' => '2026-09-19', 'setlist' => 'Show B'],
+        ]);
+
+        $response = $this->actingAs(User::factory()->create())->get(route('dashboard'));
+
+        $response->assertOk()
+            ->assertSee('openShowTeaterDetailModal()', false)
+            ->assertSee('show-teater-detail-modal', false)
+            ->assertSee('Long Streak')
+            ->assertSee('Jeda Terlama')
+            ->assertSee('Bulan Tersibuk')
+            ->assertSee('Hari Tersering')
+            ->assertSee('Show 30 Hari Terakhir')
+            ->assertSee('Pertama Tampil')
+            ->assertSee('Show Terakhir')
+            ->assertViewHas('showTeaterInsights');
     }
 
     public function test_dashboard_period_filter_works(): void

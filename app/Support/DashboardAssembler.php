@@ -25,7 +25,10 @@ final class DashboardAssembler
 
     private const BIRTHDAY_REMINDER_DAYS = 90;
 
-    public function __construct(private EventTimeline $timeline) {}
+    public function __construct(
+        private EventTimeline $timeline,
+        private ShowTeaterInsights $showTeaterInsights,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -137,6 +140,11 @@ final class DashboardAssembler
         $fromStr = $dateFrom->toDateString();
         $toStr = $dateTo->toDateString();
         $upcomingShows = $this->timeline->upcomingShowCount($today, $isAllPeriod ? null : $toStr);
+        $showTeaterInsights = Cache::remember(
+            "show_teater_insights_{$today}",
+            self::STATS_CACHE_SECONDS,
+            fn (): array => $this->showTeaterInsights->summarize($today),
+        );
 
         return [
             'idolName' => $idolName,
@@ -170,6 +178,7 @@ final class DashboardAssembler
             'pastEvents' => $this->timeline->events('past', $isAllPeriod ? null : $fromStr, $isAllPeriod ? null : $toStr, $today, $eventDisplayLimit),
             'upcomingEvents' => $this->timeline->events('upcoming', $isAllPeriod ? null : $fromStr, $isAllPeriod ? null : $toStr, $today, $eventDisplayLimit),
             'upcomingShows' => $upcomingShows,
+            'showTeaterInsights' => $showTeaterInsights,
         ];
     }
 

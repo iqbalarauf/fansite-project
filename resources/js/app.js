@@ -114,6 +114,292 @@ const StatisticCard = Node.create({
     },
 });
 
+function normalizeEmbedPath(pathname) {
+    const trimmed = String(pathname || '/').replace(/\/+$/, '');
+
+    return trimmed === '' ? '/' : trimmed;
+}
+
+/**
+ * Deteksi tautan YouTube / X menjadi konfigurasi iframe yang aman.
+ */
+function detectEmbed(rawUrl) {
+    const value = String(rawUrl ?? '').trim();
+
+    if (value === '') {
+        return null;
+    }
+
+    let url;
+
+    try {
+        url = new URL(value);
+    } catch (error) {
+        return null;
+    }
+
+    if (!['http:', 'https:'].includes(url.protocol)) {
+        return null;
+    }
+
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    const path = normalizeEmbedPath(url.pathname);
+
+    if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'youtu.be'].includes(host)) {
+        const playlistId = url.searchParams.get('list');
+
+        if (path === '/embed/videoseries') {
+            return playlistId
+                ? {
+                    provider: 'youtube',
+                    src: `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(playlistId)}`,
+                    title: 'Playlist YouTube',
+                }
+                : null;
+        }
+
+        let videoId = null;
+
+        if (host === 'youtu.be') {
+            videoId = path.split('/')[1] || null;
+        } else if (path === '/watch') {
+            videoId = url.searchParams.get('v');
+        } else {
+            const match = path.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]+)$/);
+
+            videoId = match ? match[1] : null;
+        }
+
+        if (videoId && /^[A-Za-z0-9_-]{6,}$/.test(videoId)) {
+            return {
+                provider: 'youtube',
+                src: `https://www.youtube-nocookie.com/embed/${videoId}`,
+                title: 'Video YouTube',
+            };
+        }
+
+        if (playlistId && ['/playlist', '/watch'].includes(path)) {
+            return {
+                provider: 'youtube',
+                src: `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(playlistId)}`,
+                title: 'Playlist YouTube',
+            };
+        }
+
+        return null;
+    }
+
+    if (['x.com', 'twitter.com', 'mobile.x.com', 'mobile.twitter.com', 'platform.twitter.com', 'platform.x.com'].includes(host)) {
+        let tweetId = null;
+
+        if (host.startsWith('platform.')) {
+            if (path === '/embed/Tweet.html') {
+                tweetId = url.searchParams.get('id');
+            }
+        } else {
+            const match = path.match(/^\/(?:i\/web\/|[^/]+\/)?status(?:es)?\/(\d+)(?:\/.*)?$/i);
+
+            tweetId = match ? match[1] : null;
+        }
+
+        if (tweetId && /^\d+$/.test(tweetId)) {
+            return {
+                provider: 'twitter',
+                src: `https://platform.twitter.com/embed/Tweet.html?id=${tweetId}&dnt=true`,
+                title: 'Postingan X',
+            };
+        }
+    }
+
+    return null;
+}
+
+function isValidLinkTarget(rawUrl) {
+    const url = String(rawUrl ?? '').trim();
+
+    if (url === '' || /\s/.test(url)) {
+        return false;
+    }
+
+    if (url.startsWith('/')) {
+        return !url.startsWith('//') && url.length > 1;
+    }
+
+    if (url.startsWith('#')) {
+        return url.length > 1;
+    }
+
+    if (!/^https?:\/\//i.test(url)) {
+        return false;
+    }
+
+    try {
+        const parsed = new URL(url);
+
+        return ['http:', 'https:'].includes(parsed.protocol) && parsed.hostname !== '';
+    } catch (error) {
+        return false;
+    }
+}
+
+function twitterEmbedIdFromSrc(src) {
+    try {
+        const tweetId = new URL(src).searchParams.get('id');
+
+        return tweetId && /^\d+$/.test(tweetId) ? `twitter-embed-${tweetId}` : null;
+    } catch (error) {
+        return null;
+    }
+}
+
+function withTwitterEmbedParams(src, embedId) {
+    try {
+        const url = new URL(src);
+
+        url.searchParams.set('embedId', embedId);
+        url.searchParams.set('frame', 'false');
+
+        return url.toString();
+    } catch (error) {
+        return src;
+    }
+}
+
+function prepareTwitterEmbedIframes(scope = document) {
+    scope.querySelectorAll('iframe.rich-embed--twitter').forEach((iframe) => {
+        const src = iframe.getAttribute('src') || '';
+        const embedId = iframe.id || twitterEmbedIdFromSrc(src);
+
+        if (!embedId) {
+            return;
+        }
+
+        if (iframe.id !== embedId) {
+            iframe.id = embedId;
+        }
+
+        try {
+            const url = new URL(src);
+
+            if (url.searchParams.get('embedId') === embedId && url.searchParams.get('frame') === 'false') {
+                return;
+            }
+        } catch (error) {
+            return;
+        }
+
+        iframe.setAttribute('src', withTwitterEmbedParams(src, embedId));
+    });
+}
+
+/**
+ * Sesuaikan tinggi iframe X dengan pesan resize dari platform.twitter.com,
+ * sehingga tidak ada ruang kosong atau konten terpotong.
+ */
+function initTwitterEmbedResize() {
+    if (window.richTextTwitterResizeReady !== true) {
+        window.richTextTwitterResizeReady = true;
+
+        window.addEventListener('message', (event) => {
+            if (!['https://platform.twitter.com', 'https://platform.x.com'].includes(event.origin)) {
+                return;
+            }
+
+            let data = event.data;
+
+            if (typeof data === 'string') {
+                try {
+                    data = JSON.parse(data);
+                } catch (error) {
+                    return;
+                }
+            }
+
+            const embed = data && typeof data === 'object' ? data['twttr.embed'] : null;
+
+            if (!embed || embed.method !== 'twttr.private.resize') {
+                return;
+            }
+
+            const height = Number(embed.params?.[0]?.height);
+
+            if (!Number.isFinite(height) || height <= 0) {
+                return;
+            }
+
+            document.querySelectorAll('iframe.rich-embed--twitter').forEach((iframe) => {
+                if ((embed.id && iframe.id === embed.id) || iframe.contentWindow === event.source) {
+                    iframe.style.height = `${Math.ceil(height)}px`;
+                }
+            });
+        });
+    }
+
+    prepareTwitterEmbedIframes();
+}
+
+/**
+ * Node atom untuk embed YouTube / X berbasis iframe (tanpa script eksternal).
+ */
+const Embed = Node.create({
+    name: 'embed',
+    group: 'block',
+    atom: true,
+    draggable: true,
+    selectable: true,
+
+    addAttributes() {
+        return {
+            provider: {
+                default: 'youtube',
+                parseHTML: (element) => detectEmbed(element.getAttribute('src') || '')?.provider || 'youtube',
+            },
+            src: {
+                default: null,
+                parseHTML: (element) => detectEmbed(element.getAttribute('src') || '')?.src || null,
+            },
+            title: {
+                default: 'Embed',
+                parseHTML: (element) => element.getAttribute('title') || 'Embed',
+            },
+        };
+    },
+
+    parseHTML() {
+        return [{
+            tag: 'iframe',
+            getAttrs: (element) => detectEmbed(element.getAttribute('src') || '') || false,
+        }];
+    },
+
+    renderHTML({ node }) {
+        const provider = node.attrs.provider === 'twitter' ? 'twitter' : 'youtube';
+        const attributes = {
+            class: `rich-embed rich-embed--${provider}`,
+            src: node.attrs.src,
+            title: node.attrs.title || 'Embed',
+            loading: 'lazy',
+            allowfullscreen: 'true',
+            scrolling: 'no',
+            referrerpolicy: 'strict-origin-when-cross-origin',
+            allow: provider === 'youtube'
+                ? 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+                : 'autoplay; clipboard-write; encrypted-media; picture-in-picture',
+        };
+
+        if (provider === 'twitter') {
+            const embedId = twitterEmbedIdFromSrc(node.attrs.src);
+
+            if (embedId) {
+                attributes.id = embedId;
+                attributes.src = withTwitterEmbedParams(node.attrs.src, embedId);
+            }
+        }
+
+        return ['iframe', mergeAttributes(attributes)];
+    },
+});
+
 function runCommand(editor, command) {
     const chain = editor.chain().focus();
 
@@ -139,13 +425,26 @@ function runCommand(editor, command) {
         case 'codeBlock':
             return chain.toggleCodeBlock().run();
         case 'link': {
-            const url = window.prompt('URL tautan:', 'https://');
+            const previousUrl = editor.getAttributes('link').href || '';
+            const url = window.prompt('URL tautan (https://... atau /path):', previousUrl);
 
-            if (url) {
-                return chain.extendMarkRange('link').setLink({ href: url }).run();
+            if (url === null) {
+                return false;
             }
 
-            return chain.extendMarkRange('link').unsetLink().run();
+            const trimmedUrl = url.trim();
+
+            if (trimmedUrl === '') {
+                return chain.extendMarkRange('link').unsetLink().run();
+            }
+
+            if (!isValidLinkTarget(trimmedUrl)) {
+                window.appAlert('URL tidak valid. Gunakan URL https://... atau path internal yang diawali /, contoh /jadwal.', { variant: 'error', title: 'URL Tidak Valid' });
+
+                return false;
+            }
+
+            return chain.extendMarkRange('link').setLink({ href: trimmedUrl }).run();
         }
         case 'image': {
             // Ditangani melalui input unggah berkas (lihat initRichText).
@@ -153,6 +452,10 @@ function runCommand(editor, command) {
         }
         case 'statisticCard': {
             // Ditangani melalui dialog statistic card (lihat initRichText).
+            return false;
+        }
+        case 'embed': {
+            // Ditangani melalui dialog embed (lihat initEmbedDialog).
             return false;
         }
         case 'undo':
@@ -404,6 +707,82 @@ function openStatisticDialog(root, editor) {
     open();
 }
 
+function initEmbedDialog(root, editor) {
+    const dialog = root.querySelector('[data-embed-dialog]');
+
+    if (!dialog) {
+        return null;
+    }
+
+    const input = dialog.querySelector('[data-embed-field="url"]');
+    const error = dialog.querySelector('[data-embed-error]');
+
+    if (!input) {
+        return null;
+    }
+
+    function setError(message) {
+        if (!error) {
+            return;
+        }
+
+        error.textContent = message;
+        error.classList.toggle('hidden', message === '');
+    }
+
+    function close() {
+        dialog.classList.add('hidden');
+        dialog.classList.remove('flex');
+        document.body.style.overflow = '';
+    }
+
+    function open() {
+        input.value = '';
+        setError('');
+        dialog.classList.remove('hidden');
+        dialog.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        input.focus();
+    }
+
+    function insert() {
+        const embed = detectEmbed(input.value);
+
+        if (!embed) {
+            setError('URL tidak dikenali. Gunakan tautan YouTube atau X/Twitter yang valid.');
+
+            return;
+        }
+
+        editor.chain().focus().insertContent({ type: 'embed', attrs: embed }).run();
+        close();
+    }
+
+    dialog.querySelector('[data-embed-cancel]').addEventListener('click', close);
+    dialog.querySelector('[data-embed-insert]').addEventListener('click', insert);
+
+    input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            insert();
+        }
+    });
+
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+            close();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !dialog.classList.contains('hidden')) {
+            close();
+        }
+    });
+
+    return { open };
+}
+
 function initRichText(root) {
     if (root.dataset.richTextReady === 'true') {
         return;
@@ -427,6 +806,7 @@ function initRichText(root) {
                 },
             }),
             Image,
+            Embed,
             StatisticCard,
             Placeholder.configure({
                 placeholder: input.dataset.placeholder || 'Tulis konten di sini...',
@@ -444,6 +824,7 @@ function initRichText(root) {
         },
     });
 
+    const embedDialog = initEmbedDialog(root, editor);
     const imageInput = root.querySelector('[data-rich-text-image-input]');
     const imageUploadUrl = root.dataset.imageUploadUrl;
     const csrfToken = root.dataset.csrfToken || '';
@@ -496,6 +877,14 @@ function initRichText(root) {
 
             if (button.dataset.richTextCommand === 'statisticCard') {
                 openStatisticDialog(root, editor);
+
+                return;
+            }
+
+            if (button.dataset.richTextCommand === 'embed') {
+                if (embedDialog) {
+                    embedDialog.open();
+                }
 
                 return;
             }
@@ -563,10 +952,14 @@ function initDonorSegmentFilter() {
     updateDonorList();
 }
 
+initTwitterEmbedResize();
+
 document.addEventListener('DOMContentLoaded', initAllRichText);
 document.addEventListener('livewire:navigated', initAllRichText);
 document.addEventListener('DOMContentLoaded', initDonorSegmentFilter);
 document.addEventListener('livewire:navigated', initDonorSegmentFilter);
+document.addEventListener('DOMContentLoaded', initTwitterEmbedResize);
+document.addEventListener('livewire:navigated', initTwitterEmbedResize);
 
 window.initRichText = initAllRichText;
 

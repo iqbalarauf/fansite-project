@@ -43,6 +43,41 @@ class HtmlSanitizerTest extends TestCase
         $this->assertStringContainsString('Aman', $clean);
     }
 
+    public function test_article_profile_allows_only_trusted_embed_iframes(): void
+    {
+        $html = '<iframe class="rich-embed rich-embed--youtube" src="https://www.youtube-nocookie.com/embed/abcDEF12345" title="Video YouTube" allowfullscreen="true" loading="lazy" scrolling="no" onload="evil()" style="color:red"></iframe>'
+            .'<iframe id="twitter-embed-1234567890" src="https://platform.twitter.com/embed/Tweet.html?id=1234567890&dnt=true&embedId=twitter-embed-1234567890&frame=false"></iframe>'
+            .'<iframe id="not-allowed" src="https://platform.twitter.com/embed/Tweet.html?id=1234567890"></iframe>'
+            .'<iframe src="https://evil.test/embed/x"></iframe>'
+            .'<iframe src="https://www.youtube.com/watch?v=abcDEF12345"></iframe>'
+            .'<iframe src="http://www.youtube-nocookie.com/embed/abcDEF12345"></iframe>'
+            .'<iframe src="https://platform.twitter.com/embed/Tweet.html?foo=bar"></iframe>';
+
+        $clean = HtmlSanitizer::article($html);
+
+        $this->assertSame(3, substr_count($clean, '<iframe'));
+        $this->assertStringContainsString('src="https://www.youtube-nocookie.com/embed/abcDEF12345"', $clean);
+        $this->assertStringContainsString('src="https://platform.twitter.com/embed/Tweet.html?id=1234567890', $clean);
+        $this->assertStringContainsString('class="rich-embed rich-embed--youtube"', $clean);
+        $this->assertStringContainsString('allowfullscreen="true"', $clean);
+        $this->assertStringContainsString('scrolling="no"', $clean);
+        $this->assertStringContainsString('id="twitter-embed-1234567890"', $clean);
+        $this->assertStringNotContainsString('id="not-allowed"', $clean);
+        $this->assertStringNotContainsString('evil.test', $clean);
+        $this->assertStringNotContainsString('watch?v=', $clean);
+        $this->assertStringNotContainsString('http://', $clean);
+        $this->assertStringNotContainsString('foo=bar', $clean);
+        $this->assertStringNotContainsString('onload', $clean);
+        $this->assertStringNotContainsString('style=', $clean);
+    }
+
+    public function test_article_profile_adds_no_scrollbar_to_embed_iframes(): void
+    {
+        $clean = HtmlSanitizer::article('<iframe src="https://platform.twitter.com/embed/Tweet.html?id=1234567890&dnt=true"></iframe>');
+
+        $this->assertStringContainsString('scrolling="no"', $clean);
+    }
+
     public function test_embed_profile_allows_iframe_but_not_scripts_or_handlers(): void
     {
         $dirty = '<iframe src="https://www.youtube.com/embed/abc" onload="evil()" allowfullscreen></iframe><script>alert(1)</script><style>body{}</style>';

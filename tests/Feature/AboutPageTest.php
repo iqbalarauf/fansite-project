@@ -80,6 +80,28 @@ class AboutPageTest extends TestCase
             ->assertDontSee('Kembali ke Beranda');
     }
 
+    public function test_about_fansite_cta_internal_links_do_not_open_new_tab(): void
+    {
+        DB::table('about_settings')->upsert([
+            ['key' => 'fanbase_name', 'value' => 'Wota Nusantara'],
+            ['key' => 'fanbase_cta_enabled', 'value' => 'true'],
+            ['key' => 'fanbase_cta_title', 'value' => 'Gabung'],
+            ['key' => 'fanbase_cta_button1_text', 'value' => 'Lihat Jadwal'],
+            ['key' => 'fanbase_cta_button1_link', 'value' => '/schedule'],
+            ['key' => 'fanbase_cta_button2_text', 'value' => 'Join Discord'],
+            ['key' => 'fanbase_cta_button2_link', 'value' => 'https://discord.gg/example'],
+            ['key' => 'idol_name', 'value' => 'Freya'],
+        ], ['key'], ['value', 'updated_at']);
+
+        $this->get(route('about.show', 'wota-nusantara'))
+            ->assertOk()
+            ->assertSee('href="/schedule"', false)
+            ->assertSee('href="https://discord.gg/example"', false)
+            ->assertSee('Lihat Jadwal')
+            ->assertSee('Join Discord')
+            ->assertDontSee('href="/schedule" target="_blank"', false);
+    }
+
     public function test_about_fansite_page_shows_structure_as_list_and_gallery_captions(): void
     {
         DB::table('about_settings')->upsert([

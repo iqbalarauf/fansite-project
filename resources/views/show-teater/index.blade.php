@@ -140,7 +140,7 @@
                     <table class="admin-table">
                         <thead class="admin-table-head">
                         <tr>
-                            <th class="admin-table-header">SHOW ID</th>
+                            <th class="admin-table-header">NO.</th>
                             <th class="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">TANGGAL</th>
                             <th class="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">SETLIST</th>
                             <th class="px-4 py-3 text-left font-medium text-zinc-500 dark:text-zinc-400">UNIT SONG</th>

@@ -387,6 +387,26 @@ select:focus[data-flux-control] {
         @apply my-4 max-w-full rounded-xl;
     }
 
+    .rich-content .rich-embed {
+        @apply my-4 w-full max-w-full rounded-xl border-0;
+    }
+
+    .rich-content .rich-embed--youtube {
+        @apply aspect-video;
+    }
+
+    .rich-content .rich-embed--twitter {
+        @apply mx-auto block h-[200px] w-full max-w-[550px];
+    }
+
+    .rich-content .ProseMirror iframe.rich-embed {
+        pointer-events: none;
+    }
+
+    .rich-content .ProseMirror iframe.rich-embed.ProseMirror-selectednode {
+        @apply ring-2 ring-indigo-500 ring-offset-2 dark:ring-offset-zinc-900;
+    }
+
     .rich-content hr {
         @apply my-6 border-zinc-200 dark:border-zinc-700;
     }

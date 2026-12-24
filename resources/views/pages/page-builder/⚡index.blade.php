@@ -1,8 +1,12 @@
 <?php
 
 use App\Models\CustomPage;
+use App\Models\Magazine;
+use App\Models\MerchandiseProduct;
+use App\Models\Trivia;
 use App\Support\CustomPageDuplicator;
 use App\Support\ImageOptimizer;
+use App\Support\LinkUrl;
 use App\Support\StatisticMetric;
 use Flux\Flux;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +35,9 @@ new #[Title('Custom Pages')] class extends Component {
     public array $pages = [];
     public array $setlistOptions = [];
     public array $unitSongOptions = [];
+    public array $magazineOptions = [];
+    public array $triviaOptions = [];
+    public array $merchandiseOptions = [];
     public int $selectedBlockIndex = 0;
     public ?int $selectedColumnIndex = null;
     public ?int $selectedNestedBlockIndex = null;
@@ -97,7 +104,7 @@ new #[Title('Custom Pages')] class extends Component {
 
     public function addBlock(string $type): void
     {
-        if (! in_array($type, ['container', 'text', 'statistic', 'image', 'video', 'gallery', 'youtube_playlist', 'button', 'embed'], true)) {
+        if (! in_array($type, ['container', 'text', 'statistic', 'image', 'video', 'gallery', 'youtube_playlist', 'internal_embed', 'button', 'embed'], true)) {
             return;
         }
 
@@ -112,6 +119,7 @@ new #[Title('Custom Pages')] class extends Component {
                 'video' => ['url' => '', 'title' => ''],
                 'gallery' => ['images' => [], 'initial_count' => 3],
                 'youtube_playlist' => ['playlist_url' => '', 'visible_count' => 3, 'section_title' => 'Lihat konten terbaru'],
+                'internal_embed' => ['content_type' => 'magazine', 'item_id' => null],
                 'button' => ['label' => 'Buka tautan', 'url' => 'https://', 'alignment' => 'left', 'bg_color' => '#4F46E5', 'text_color' => '#FFFFFF'],
                 'embed' => ['html' => '<div>Masukkan HTML embed di sini.</div>'],
             },
@@ -126,7 +134,7 @@ new #[Title('Custom Pages')] class extends Component {
 
     public function addBlockToContainer(int $containerIndex, int $columnIndex, string $type): void
     {
-        if (($this->blocks[$containerIndex]['type'] ?? null) !== 'container' || ! in_array($type, ['text', 'statistic', 'image', 'video', 'gallery', 'youtube_playlist', 'button', 'embed'], true)) {
+        if (($this->blocks[$containerIndex]['type'] ?? null) !== 'container' || ! in_array($type, ['text', 'statistic', 'image', 'video', 'gallery', 'youtube_playlist', 'internal_embed', 'button', 'embed'], true)) {
             return;
         }
 
@@ -140,6 +148,7 @@ new #[Title('Custom Pages')] class extends Component {
                 'video' => ['url' => '', 'title' => ''],
                 'gallery' => ['images' => [], 'initial_count' => 3],
                 'youtube_playlist' => ['playlist_url' => '', 'visible_count' => 3, 'section_title' => 'Lihat konten terbaru'],
+                'internal_embed' => ['content_type' => 'magazine', 'item_id' => null],
                 'button' => ['label' => 'Buka tautan', 'url' => 'https://', 'alignment' => 'left', 'bg_color' => '#4F46E5', 'text_color' => '#FFFFFF'],
                 'embed' => ['html' => '<div>Masukkan HTML embed di sini.</div>'],
             },
@@ -691,6 +700,21 @@ new #[Title('Custom Pages')] class extends Component {
             ->orderBy('unit_song')
             ->pluck('unit_song')
             ->all();
+
+        $this->magazineOptions = Magazine::query()
+            ->latest('created_at')
+            ->pluck('title', 'id')
+            ->all();
+        $this->triviaOptions = Trivia::query()
+            ->orderBy('sort_order')
+            ->orderByDesc('created_at')
+            ->pluck('title', 'id')
+            ->all();
+        $this->merchandiseOptions = MerchandiseProduct::query()
+            ->active()
+            ->ordered()
+            ->pluck('name', 'id')
+            ->all();
     }
 
     private function loadPage(CustomPage $page): void
@@ -738,7 +762,7 @@ new #[Title('Custom Pages')] class extends Component {
             'heroImageUpload' => ['nullable', 'image', 'max:3072'],
             'blocks' => ['array', 'min:1'],
             'blocks.*.id' => ['required', 'string', 'max:80'],
-            'blocks.*.type' => ['required', 'in:container,text,statistic,image,video,gallery,youtube_playlist,button,embed'],
+            'blocks.*.type' => ['required', 'in:container,text,statistic,image,video,gallery,youtube_playlist,internal_embed,button,embed'],
             'blocks.*.data' => ['array'],
             'blocks.*.data.background' => ['nullable', 'regex:/^(?:white|soft|accent|transparent|#[0-9A-Fa-f]{6})$/'],
             'blocks.*.data.vertical_alignment' => ['nullable', 'in:top,middle,bottom'],
@@ -747,6 +771,8 @@ new #[Title('Custom Pages')] class extends Component {
             'blocks.*.data.font_size' => ['nullable', 'in:sm,base,lg,xl,2xl,3xl,4xl'],
             'blocks.*.data.heading' => ['nullable', 'in:none,h1,h2,h3,h4'],
             'blocks.*.data.section_title' => ['nullable', 'string', 'max:120'],
+            'blocks.*.data.content_type' => ['nullable', 'in:magazine,trivia,merchandise'],
+            'blocks.*.data.item_id' => ['nullable', 'integer'],
             'blocks.*.data.bg_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'blocks.*.data.text_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'blocks.*.data.source' => ['nullable', 'in:url,upload'],
@@ -756,13 +782,15 @@ new #[Title('Custom Pages')] class extends Component {
             'blocks.*.data.underline' => ['nullable', 'boolean'],
             'blocks.*.data.metric' => ['nullable', Rule::in(StatisticMetric::values())],
             'blocks.*.data.columns.*.blocks.*.id' => ['required', 'string', 'max:80'],
-            'blocks.*.data.columns.*.blocks.*.type' => ['required', 'in:text,statistic,image,video,gallery,youtube_playlist,button,embed'],
+            'blocks.*.data.columns.*.blocks.*.type' => ['required', 'in:text,statistic,image,video,gallery,youtube_playlist,internal_embed,button,embed'],
             'blocks.*.data.columns.*.blocks.*.data' => ['array'],
             'blocks.*.data.columns.*.blocks.*.data.alignment' => ['nullable', 'in:left,center,right,justify'],
             'blocks.*.data.columns.*.blocks.*.data.color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'blocks.*.data.columns.*.blocks.*.data.font_size' => ['nullable', 'in:sm,base,lg,xl,2xl,3xl,4xl'],
             'blocks.*.data.columns.*.blocks.*.data.heading' => ['nullable', 'in:none,h1,h2,h3,h4'],
             'blocks.*.data.columns.*.blocks.*.data.section_title' => ['nullable', 'string', 'max:120'],
+            'blocks.*.data.columns.*.blocks.*.data.content_type' => ['nullable', 'in:magazine,trivia,merchandise'],
+            'blocks.*.data.columns.*.blocks.*.data.item_id' => ['nullable', 'integer'],
             'blocks.*.data.columns.*.blocks.*.data.bg_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'blocks.*.data.columns.*.blocks.*.data.text_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'blocks.*.data.columns.*.blocks.*.data.source' => ['nullable', 'in:url,upload'],
@@ -883,20 +911,49 @@ new #[Title('Custom Pages')] class extends Component {
             $this->addError("{$path}.data.{$requiredField}", __('This block field is required.'));
         }
 
-        $urlFields = match ($type) {
-            'video', 'button' => ['url'],
-            default => [],
-        };
+        if ($type === 'internal_embed') {
+            $contentType = (string) ($data['content_type'] ?? '');
 
-        foreach ($urlFields as $urlField) {
-            $url = $data[$urlField] ?? null;
+            if (! in_array($contentType, ['magazine', 'trivia', 'merchandise'], true)) {
+                $this->addError("{$path}.data.content_type", __('Choose a content type.'));
 
-            if ($type === 'video' && ! preg_match('~(?:youtu\.be/|youtube\.com/)~i', (string) $url)) {
-                $this->addError("{$path}.data.{$urlField}", __('Enter a valid YouTube URL.'));
-            } elseif (! filter_var($url, FILTER_VALIDATE_URL)) {
-                $this->addError("{$path}.data.{$urlField}", __('Enter a valid URL.'));
+                return;
             }
+
+            $itemId = (int) ($data['item_id'] ?? 0);
+
+            if ($itemId <= 0 || ! $this->internalEmbedItemExists($contentType, $itemId)) {
+                $this->addError("{$path}.data.item_id", __('Choose a valid content item.'));
+            }
+
+            return;
         }
+
+        if ($type === 'video') {
+            $url = (string) ($data['url'] ?? null);
+
+            if (! preg_match('~(?:youtu\.be/|youtube\.com/)~i', $url)) {
+                $this->addError("{$path}.data.url", __('Enter a valid YouTube URL.'));
+            } elseif (! filter_var($url, FILTER_VALIDATE_URL)) {
+                $this->addError("{$path}.data.url", __('Enter a valid URL.'));
+            }
+
+            return;
+        }
+
+        if ($type === 'button' && ! LinkUrl::isValid($data['url'] ?? null)) {
+            $this->addError("{$path}.data.url", __('Enter a valid URL or internal path (/...).'));
+        }
+    }
+
+    private function internalEmbedItemExists(string $contentType, int $itemId): bool
+    {
+        return match ($contentType) {
+            'magazine' => Magazine::query()->whereKey($itemId)->exists(),
+            'trivia' => Trivia::query()->whereKey($itemId)->exists(),
+            'merchandise' => MerchandiseProduct::query()->whereKey($itemId)->active()->exists(),
+            default => false,
+        };
     }
 };
 ?>
@@ -1020,6 +1077,8 @@ new #[Title('Custom Pages')] class extends Component {
                                 @include('custom-pages.gallery-fields', ['path' => $nestedPath])
                             @elseif ($nestedType === 'youtube_playlist')
                                 @include('custom-pages.youtube-playlist-fields', ['path' => $nestedPath])
+                            @elseif ($nestedType === 'internal_embed')
+                                @include('custom-pages.internal-embed-fields', ['path' => $nestedPath])
                             @elseif ($nestedType === 'button')
                                 @include('custom-pages.button-fields', ['path' => $nestedPath])
                             @elseif ($nestedType === 'embed')
@@ -1065,7 +1124,7 @@ new #[Title('Custom Pages')] class extends Component {
                                         @endforeach
                                     </div>
                                     <div class="grid gap-2">
-                                        @foreach ([['text', 'Text'], ['statistic', 'Statistic'], ['image', 'Image'], ['video', 'YouTube video'], ['gallery', 'Gallery'], ['youtube_playlist', 'YouTube Playlist'], ['button', 'Button'], ['embed', 'Embed HTML']] as [$type, $label])
+                                        @foreach ([['text', 'Text'], ['statistic', 'Statistic'], ['image', 'Image'], ['video', 'YouTube video'], ['gallery', 'Gallery'], ['youtube_playlist', 'YouTube Playlist'], ['internal_embed', 'Internal Content'], ['button', 'Button'], ['embed', 'Embed HTML']] as [$type, $label])
                                             <flux:button wire:click="addBlockToContainer({{ $selectedBlockIndex }}, {{ $columnIndex }}, '{{ $type }}')" size="sm" variant="outline">{{ __('Add :element', ['element' => __($label)]) }}</flux:button>
                                         @endforeach
                                     </div>
@@ -1080,6 +1139,8 @@ new #[Title('Custom Pages')] class extends Component {
                             @include('custom-pages.gallery-fields', ['path' => "blocks.{$selectedBlockIndex}"])
                         @elseif ($blocks[$selectedBlockIndex]['type'] === 'youtube_playlist')
                             @include('custom-pages.youtube-playlist-fields', ['path' => "blocks.{$selectedBlockIndex}"])
+                        @elseif ($blocks[$selectedBlockIndex]['type'] === 'internal_embed')
+                            @include('custom-pages.internal-embed-fields', ['path' => "blocks.{$selectedBlockIndex}"])
                         @elseif ($blocks[$selectedBlockIndex]['type'] === 'button')
                             @include('custom-pages.button-fields', ['path' => "blocks.{$selectedBlockIndex}"])
                         @elseif ($blocks[$selectedBlockIndex]['type'] === 'embed')
@@ -1098,7 +1159,7 @@ new #[Title('Custom Pages')] class extends Component {
                     @if ($addElementOpen)
                         <div class="mt-4 space-y-3 border-t border-zinc-200 pt-4 dark:border-zinc-700">
                             <div class="grid gap-2">
-                                @foreach ([['container', 'squares-2x2', 'Container'], ['text', 'bars-3-bottom-left', 'Text'], ['statistic', 'chart-bar', 'Statistic'], ['image', 'photo', 'Image'], ['video', 'video-camera', 'YouTube video'], ['gallery', 'photo', 'Gallery'], ['youtube_playlist', 'play-circle', 'YouTube Playlist'], ['button', 'cursor-arrow-rays', 'Button'], ['embed', 'code-bracket', 'Embed HTML']] as [$type, $icon, $label])
+                                @foreach ([['container', 'squares-2x2', 'Container'], ['text', 'bars-3-bottom-left', 'Text'], ['statistic', 'chart-bar', 'Statistic'], ['image', 'photo', 'Image'], ['video', 'video-camera', 'YouTube video'], ['gallery', 'photo', 'Gallery'], ['youtube_playlist', 'play-circle', 'YouTube Playlist'], ['internal_embed', 'rectangle-stack', 'Internal Content'], ['button', 'cursor-arrow-rays', 'Button'], ['embed', 'code-bracket', 'Embed HTML']] as [$type, $icon, $label])
                                     <flux:button wire:click="addBlock('{{ $type }}')" variant="outline" icon="{{ $icon }}" class="justify-start">{{ __($label) }}</flux:button>
                                 @endforeach
                             </div>

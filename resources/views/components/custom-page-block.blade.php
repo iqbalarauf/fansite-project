@@ -293,9 +293,16 @@
             @if ($preview)
                 <span class="inline-flex rounded-full px-5 py-2.5 font-bold" style="background-color: {{ $buttonBg }}; color: {{ $buttonText }}">{{ $data['label'] ?? '' }}</span>
             @else
-                <a href="{{ $data['url'] ?? '#' }}" target="_blank" rel="noopener" class="inline-flex rounded-full px-6 py-3 font-bold transition hover:opacity-90" style="background-color: {{ $buttonBg }}; color: {{ $buttonText }}">{{ $data['label'] ?? '' }}</a>
+                @php
+                    $buttonUrl = (string) ($data['url'] ?? '#');
+                    $buttonIsExternal = filter_var($buttonUrl, FILTER_VALIDATE_URL) !== false;
+                @endphp
+                <a href="{{ $buttonUrl }}" @if ($buttonIsExternal) target="_blank" rel="noopener" @endif class="inline-flex rounded-full px-6 py-3 font-bold transition hover:opacity-90" style="background-color: {{ $buttonBg }}; color: {{ $buttonText }}">{{ $data['label'] ?? '' }}</a>
             @endif
         </div>
+        @break
+    @case('internal_embed')
+        <x-custom-page-internal-embed :data="$data" :preview="$preview" />
         @break
     @case('embed')
         @if ($preview)
