@@ -3,13 +3,19 @@
 namespace Tests\Feature;
 
 use App\Enums\LiveRecordingStatus;
+use App\Enums\LiveTranscriptStatus;
+use App\Jobs\TranscribeLiveTranscript;
 use App\Models\LiveRecording;
+use App\Models\LiveStreaming;
+use App\Models\LiveTranscript;
 use App\Models\User;
+use App\Support\Timezone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -285,6 +291,61 @@ class LiveRecordingTest extends TestCase
         Storage::disk('recordings')->assertMissing('live/saya-kembali-261127200819.ts');
         Storage::disk('recordings')->assertExists('live/saya-kembali-261127200819.mp4');
         Process::assertRan(fn (PendingProcess $process): bool => str_contains($this->processCommand($process), '-movflags'));
+    }
+
+    public function test_finalize_dispatches_auto_transcription_for_matching_live(): void
+    {
+        Queue::fake();
+
+        $startedAt = now()->subHour();
+        $live = LiveStreaming::factory()->create([
+            'platform' => 'IDN App',
+            'live_date' => Timezone::toLocal($startedAt)->toDateString(),
+        ]);
+
+        $recording = $this->makeRecording([
+            'platform' => 'IDN App',
+            'live_slug' => 'auto-transcript-recording',
+            'status' => LiveRecordingStatus::Stopping->value,
+            'pid' => 4242,
+            'segment_path' => 'live/auto-transcript-recording.ts',
+            'started_at' => $startedAt,
+            'ended_at' => now()->subMinute(),
+            'last_seen_live_at' => now()->subMinutes(10),
+        ]);
+
+        Storage::disk('recordings')->put('live/auto-transcript-recording.ts', 'fake-ts');
+
+        Process::fake(function (PendingProcess $process): mixed {
+            $command = $this->processCommand($process);
+
+            if ($this->isRunningCheck($command)) {
+                return Process::result(exitCode: 1);
+            }
+
+            if (str_contains($command, '-movflags')) {
+                $this->createRemuxedFile($process);
+
+                return Process::result();
+            }
+
+            return Process::result();
+        });
+
+        $this->artisan('app:finalize-live-recordings')->assertExitCode(0);
+
+        $recording->refresh();
+
+        $this->assertSame(LiveRecordingStatus::Completed, $recording->status);
+
+        $transcript = LiveTranscript::query()->where('live_streaming_id', $live->id)->first();
+
+        $this->assertInstanceOf(LiveTranscript::class, $transcript);
+        $this->assertSame($recording->id, $transcript->live_recording_id);
+        $this->assertSame(LiveTranscriptStatus::Pending, $transcript->status);
+        $this->assertSame('generated', $transcript->source);
+
+        Queue::assertPushed(TranscribeLiveTranscript::class, fn (TranscribeLiveTranscript $job): bool => $job->transcriptId === $transcript->id);
     }
 
     public function test_finalize_keeps_a_recording_while_the_live_is_still_online(): void

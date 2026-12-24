@@ -1,6 +1,8 @@
+@props(['sessionsOnly' => false])
+
 @once
     <div id="live-stream-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
-        <div class="max-h-[90vh] w-full max-w-6xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
+        <div class="max-h-[90vh] w-full {{ $sessionsOnly ? 'max-w-2xl' : 'max-w-6xl' }} overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <h3 class="text-lg font-bold text-zinc-900 dark:text-white">Detail Live Streaming</h3>
@@ -11,7 +13,7 @@
                 </button>
             </div>
 
-            <div class="mt-6 grid gap-6 lg:grid-cols-3">
+            <div class="mt-6 grid gap-6 {{ $sessionsOnly ? '' : 'lg:grid-cols-3' }}">
                 {{-- Kolom kiri: info sesi --}}
                 <div class="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
                     <p class="text-sm font-semibold text-zinc-700 dark:text-zinc-200">Informasi Sesi</p>
@@ -55,22 +57,24 @@
                     </div>
                 </div>
 
-                {{-- Kolom tengah: gift list --}}
-                <div class="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-                    <div>
-                        <p class="mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-200">Gift List</p>
-                        <div id="lsd-gifts" class="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto pr-1"></div>
+                @unless ($sessionsOnly)
+                    {{-- Kolom tengah: gift list --}}
+                    <div class="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                        <div>
+                            <p class="mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-200">Gift List</p>
+                            <div id="lsd-gifts" class="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto pr-1"></div>
+                        </div>
                     </div>
-                </div>
 
-                {{-- Kolom kanan: top gifter --}}
-                <div class="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-                    <p class="text-sm font-semibold text-zinc-700 dark:text-zinc-200">Top Gifter</p>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div id="lsd-senders-left" class="space-y-2"></div>
-                        <div id="lsd-senders-right" class="space-y-2"></div>
+                    {{-- Kolom kanan: top gifter --}}
+                    <div class="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                        <p class="text-sm font-semibold text-zinc-700 dark:text-zinc-200">Top Gifter</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div id="lsd-senders-left" class="space-y-2"></div>
+                            <div id="lsd-senders-right" class="space-y-2"></div>
+                        </div>
                     </div>
-                </div>
+                @endunless
             </div>
         </div>
     </div>
@@ -147,49 +151,51 @@
                 el('lsd-total-gold').textContent = Number(data.total_gold || 0).toLocaleString('id-ID');
                 el('lsd-comment-count').textContent = Number(data.comment_count || 0).toLocaleString('id-ID');
 
-                var gifts = Array.isArray(data.gifts) ? data.gifts : [];
-                var giftsEl = el('lsd-gifts');
+                @unless ($sessionsOnly)
+                    var gifts = Array.isArray(data.gifts) ? data.gifts : [];
+                    var giftsEl = el('lsd-gifts');
 
-                giftsEl.innerHTML = gifts.length === 0
-                    ? '<p class="col-span-2 py-6 text-center text-xs text-zinc-400">Tidak ada gift.</p>'
-                    : gifts.map(function (gift) {
-                        var image = gift.image_url
-                            ? '<img src="' + escapeHtml(gift.image_url) + '" alt="' + escapeHtml(gift.name) + '" class="size-8 shrink-0 rounded object-contain" loading="lazy">'
-                            : '<span class="flex size-8 shrink-0 items-center justify-center rounded bg-zinc-200 text-xs dark:bg-zinc-700">?</span>';
+                    giftsEl.innerHTML = gifts.length === 0
+                        ? '<p class="col-span-2 py-6 text-center text-xs text-zinc-400">Tidak ada gift.</p>'
+                        : gifts.map(function (gift) {
+                            var image = gift.image_url
+                                ? '<img src="' + escapeHtml(gift.image_url) + '" alt="' + escapeHtml(gift.name) + '" class="size-8 shrink-0 rounded object-contain" loading="lazy">'
+                                : '<span class="flex size-8 shrink-0 items-center justify-center rounded bg-zinc-200 text-xs dark:bg-zinc-700">?</span>';
 
-                        return '<div class="flex items-center gap-2 rounded-lg border border-zinc-100 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-800/50">'
-                            + image
-                            + '<div class="min-w-0 flex-1">'
-                            + '<p class="truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200">' + escapeHtml(gift.name) + '</p>'
-                            + '<p class="text-[11px] text-zinc-500 dark:text-zinc-400">' + Number(gift.gold_per_unit || 0).toLocaleString('id-ID') + ' gold × ' + Number(gift.count || 0).toLocaleString('id-ID') + '</p>'
-                            + '<p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">' + Number(gift.total_gold || 0).toLocaleString('id-ID') + ' gold</p>'
-                            + '</div></div>';
-                    }).join('');
+                            return '<div class="flex items-center gap-2 rounded-lg border border-zinc-100 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-800/50">'
+                                + image
+                                + '<div class="min-w-0 flex-1">'
+                                + '<p class="truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200">' + escapeHtml(gift.name) + '</p>'
+                                + '<p class="text-[11px] text-zinc-500 dark:text-zinc-400">' + Number(gift.gold_per_unit || 0).toLocaleString('id-ID') + ' gold × ' + Number(gift.count || 0).toLocaleString('id-ID') + '</p>'
+                                + '<p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">' + Number(gift.total_gold || 0).toLocaleString('id-ID') + ' gold</p>'
+                                + '</div></div>';
+                        }).join('');
 
-                var columns = [el('lsd-senders-left'), el('lsd-senders-right')];
-                columns.forEach(function (column) { column.innerHTML = ''; });
+                    var columns = [el('lsd-senders-left'), el('lsd-senders-right')];
+                    columns.forEach(function (column) { column.innerHTML = ''; });
 
-                var senders = Array.isArray(data.top_senders) ? data.top_senders : [];
+                    var senders = Array.isArray(data.top_senders) ? data.top_senders : [];
 
-                if (senders.length === 0) {
-                    columns[0].innerHTML = '<p class="col-span-2 py-6 text-center text-xs text-zinc-400">Tidak ada data.</p>';
-                } else {
-                    var columnSplit = Math.ceil(senders.length / 2);
+                    if (senders.length === 0) {
+                        columns[0].innerHTML = '<p class="col-span-2 py-6 text-center text-xs text-zinc-400">Tidak ada data.</p>';
+                    } else {
+                        var columnSplit = Math.ceil(senders.length / 2);
 
-                    senders.forEach(function (sender, index) {
-                        var card = document.createElement('div');
-                        card.className = 'flex items-center gap-2 rounded-lg border border-zinc-100 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-800/50';
-                        card.innerHTML = '<span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-[10px] font-bold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">' + (index + 1) + '</span>'
-                            + (sender.avatar
-                            ? '<img src="' + escapeHtml(sender.avatar) + '" alt="' + escapeHtml(sender.name) + '" class="size-8 shrink-0 rounded-full object-cover" loading="lazy">'
-                            : '<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs dark:bg-zinc-700">?</span>')
-                            + '<div class="min-w-0 flex-1">'
-                            + '<p class="truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200">' + escapeHtml(sender.name) + '</p>'
-                            + '<p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">' + Number(sender.total_gold || 0).toLocaleString('id-ID') + ' gold</p>'
-                            + '</div>';
-                        columns[index < columnSplit ? 0 : 1].appendChild(card);
-                    });
-                }
+                        senders.forEach(function (sender, index) {
+                            var card = document.createElement('div');
+                            card.className = 'flex items-center gap-2 rounded-lg border border-zinc-100 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-800/50';
+                            card.innerHTML = '<span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-[10px] font-bold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">' + (index + 1) + '</span>'
+                                + (sender.avatar
+                                ? '<img src="' + escapeHtml(sender.avatar) + '" alt="' + escapeHtml(sender.name) + '" class="size-8 shrink-0 rounded-full object-cover" loading="lazy">'
+                                : '<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs dark:bg-zinc-700">?</span>')
+                                + '<div class="min-w-0 flex-1">'
+                                + '<p class="truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200">' + escapeHtml(sender.name) + '</p>'
+                                + '<p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">' + Number(sender.total_gold || 0).toLocaleString('id-ID') + ' gold</p>'
+                                + '</div>';
+                            columns[index < columnSplit ? 0 : 1].appendChild(card);
+                        });
+                    }
+                @endunless
 
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');

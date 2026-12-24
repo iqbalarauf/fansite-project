@@ -101,6 +101,7 @@ Route::middleware(['auth', 'block-view-only-writes'])->group(function () {
 
         // Live Streaming
         Route::get('live-streaming', [LiveStreamingController::class, 'index'])->name('live-streaming.index');
+        Route::get('live-transcript', [LiveTranscriptController::class, 'index'])->name('live-transcript.index');
         Route::get('live-streaming/export', [LiveStreamingController::class, 'export'])->name('live-streaming.export');
         Route::post('live-streaming', [LiveStreamingController::class, 'store'])->name('live-streaming.store');
         Route::post('live-streaming/fetch', [LiveStreamingController::class, 'fetchManually'])->name('live-streaming.fetch-manually');

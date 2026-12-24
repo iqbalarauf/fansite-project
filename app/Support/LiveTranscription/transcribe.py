@@ -57,7 +57,6 @@ def main() -> int:
 
         payload = {
             "language": getattr(info, "language", args.language) or args.language,
-            "language_probability": getattr(info, "language_probability", None),
             "text": " ".join(texts).strip(),
             "segments": segments,
         }

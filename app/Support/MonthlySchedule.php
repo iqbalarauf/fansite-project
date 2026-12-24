@@ -131,7 +131,7 @@ final class MonthlySchedule
             ->whereBetween('live_date', [$from, $to])
             ->orderBy('live_date')
             ->get() as $live) {
-            $events->push($this->event('Live Streaming', 'green', $live->platform, $live->live_date?->toDateString(), $live->duration ? $live->duration.' menit' : null, null, $live->detailPayload()));
+            $events->push($this->event('Live Streaming', 'green', $live->platform, $live->live_date?->toDateString(), $live->duration ? $live->duration.' menit' : null, null, $live->sessionDetailPayload()));
         }
 
         return $events

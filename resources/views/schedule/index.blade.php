@@ -147,7 +147,7 @@
         </div>
     </section>
 
-    <x-live-stream-detail-modal />
+    <x-live-stream-detail-modal :sessions-only="true" />
 
     <script>
         (function () {

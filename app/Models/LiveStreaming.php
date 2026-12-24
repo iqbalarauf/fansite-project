@@ -50,11 +50,11 @@ class LiveStreaming extends Model
     }
 
     /**
-     * Payload detail untuk modal (dipakai dashboard & schedule).
+     * Payload ringkas untuk modal jadwal (Informasi Sesi tanpa daftar gift/gifter).
      *
      * @return array<string, mixed>
      */
-    public function detailPayload(): array
+    public function sessionDetailPayload(): array
     {
         return [
             'platform' => $this->platform,
@@ -66,6 +66,18 @@ class LiveStreaming extends Model
             'comment_count' => $this->comment_count,
             'gift_count' => $this->gift_count,
             'total_gold' => $this->total_gold,
+        ];
+    }
+
+    /**
+     * Payload detail untuk modal (dipakai dashboard).
+     *
+     * @return array<string, mixed>
+     */
+    public function detailPayload(): array
+    {
+        return [
+            ...$this->sessionDetailPayload(),
             'gifts' => $this->gifts ?? [],
             'top_senders' => $this->top_senders ?? [],
         ];

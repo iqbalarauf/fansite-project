@@ -20,6 +20,8 @@ return [
 
     'enabled' => filter_var(env('LIVE_TRANSCRIPTION_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
 
+    'auto' => filter_var(env('LIVE_TRANSCRIPTION_AUTO', true), FILTER_VALIDATE_BOOLEAN),
+
     'python_binary' => env('LIVE_TRANSCRIPTION_PYTHON', 'python'),
 
     'script' => app_path('Support/LiveTranscription/transcribe.py'),

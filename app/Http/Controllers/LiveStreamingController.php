@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\LiveTranscriptStatus;
 use App\Http\Requests\LiveStreamingRequest;
 use App\Models\LiveStreaming;
 use App\Support\ListingQuery;
@@ -29,7 +28,6 @@ class LiveStreamingController extends Controller
         ]);
 
         $liveStreams = LiveStreaming::query()
-            ->with('transcript')
             ->when($filters['search'] !== '', function ($query) use ($filters): void {
                 $query->where(function ($nestedQuery) use ($filters): void {
                     $nestedQuery->where('platform', 'like', "%{$filters['search']}%")
@@ -50,27 +48,9 @@ class LiveStreamingController extends Controller
             ->paginate($filters['per_page'])
             ->withQueryString();
 
-        $transcriptSearch = trim((string) $request->query('transcript_q', ''));
-        $transcriptMatches = collect();
-
-        if ($transcriptSearch !== '') {
-            $transcriptMatches = LiveStreaming::query()
-                ->whereHas('transcript', function ($query) use ($transcriptSearch): void {
-                    $query->where('status', LiveTranscriptStatus::Completed->value)
-                        ->where('content', 'like', '%'.$transcriptSearch.'%');
-                })
-                ->with('transcript')
-                ->orderByDesc('live_date')
-                ->orderByDesc('id')
-                ->limit(50)
-                ->get();
-        }
-
         return view('live-streaming.index', [
             'liveStreams' => $liveStreams,
             'filters' => $filters,
-            'transcriptSearch' => $transcriptSearch,
-            'transcriptMatches' => $transcriptMatches,
         ]);
     }
 
@@ -130,7 +110,7 @@ class LiveStreamingController extends Controller
         return $candidate;
     }
 
-    public function fetchManually(Request $request): JsonResponse
+    public function fetchManually(): JsonResponse
     {
         try {
             $exitCode = Artisan::call('app:fetch-streaming-info');

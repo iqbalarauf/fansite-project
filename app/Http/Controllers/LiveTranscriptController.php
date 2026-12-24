@@ -13,10 +13,35 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Throwable;
 
 class LiveTranscriptController extends Controller
 {
+    public function index(Request $request): View
+    {
+        $transcriptSearch = trim((string) $request->query('transcript_q', ''));
+        $transcriptMatches = collect();
+
+        if ($transcriptSearch !== '') {
+            $transcriptMatches = LiveStreaming::query()
+                ->whereHas('transcript', function ($query) use ($transcriptSearch): void {
+                    $query->where('status', LiveTranscriptStatus::Completed->value)
+                        ->where('content', 'like', '%'.$transcriptSearch.'%');
+                })
+                ->with('transcript')
+                ->orderByDesc('live_date')
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get();
+        }
+
+        return view('live-transcript.index', [
+            'transcriptSearch' => $transcriptSearch,
+            'transcriptMatches' => $transcriptMatches,
+        ]);
+    }
+
     public function show(LiveStreaming $liveStreaming, LiveRecordingResolver $resolver): JsonResponse
     {
         return response()->json([

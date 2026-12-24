@@ -10,6 +10,7 @@ use App\Models\LiveRecording;
 use App\Models\LiveStreaming;
 use App\Models\LiveTranscript;
 use App\Models\User;
+use App\Support\LiveTranscription\AutoTranscribeCompletedRecording;
 use App\Support\LiveTranscription\LiveRecordingResolver;
 use App\Support\LiveTranscription\Transcriber;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -38,7 +39,7 @@ class LiveTranscriptTest extends TestCase
         ]);
     }
 
-    public function test_index_exposes_transcript_action_modal_and_search_form(): void
+    public function test_index_exposes_transcript_action_modal_and_links_to_transcript_page(): void
     {
         $user = User::factory()->create();
         $stream = LiveStreaming::factory()->create();
@@ -46,12 +47,21 @@ class LiveTranscriptTest extends TestCase
         $this->actingAs($user)
             ->get(route('live-streaming.index'))
             ->assertOk()
-            ->assertSee('Cari Transkrip Semua Live')
-            ->assertSee('name="transcript_q"', false)
+            ->assertSee('Live Transcript')
             ->assertSee('openTranscriptModal('.$stream->id.')', false)
             ->assertSee('modal-live-transcript', false)
             ->assertSee('Upload Transkrip (.txt / .srt)')
-            ->assertSee('Transkripsi dari Rekaman');
+            ->assertSee('Transkripsi dari Rekaman')
+            ->assertDontSee('Cari Transkrip Semua Live')
+            ->assertDontSee('name="transcript_q"', false);
+
+        $this->actingAs($user)
+            ->get(route('live-transcript.index'))
+            ->assertOk()
+            ->assertSee('Live Transcript')
+            ->assertSee('Cari Transkrip Semua Live')
+            ->assertSee('name="transcript_q"', false)
+            ->assertSee('modal-live-transcript', false);
     }
 
     public function test_transcript_can_be_opened_as_json(): void
@@ -199,7 +209,7 @@ class LiveTranscriptTest extends TestCase
             'content' => 'Topik lain yang sama sekali tidak relevan.',
         ]);
 
-        $response = $this->actingAs($user)->get(route('live-streaming.index', [
+        $response = $this->actingAs($user)->get(route('live-transcript.index', [
             'transcript_q' => 'menyanyikan',
         ]));
 
@@ -212,6 +222,72 @@ class LiveTranscriptTest extends TestCase
 
         $this->assertCount(1, $matches);
         $this->assertSame($matching->id, $matches->first()->id);
+    }
+
+    public function test_auto_transcription_creates_pending_transcript_for_completed_recording(): void
+    {
+        Queue::fake();
+
+        $stream = LiveStreaming::factory()->create([
+            'platform' => LiveStreamingPlatform::IdnApp->value,
+            'live_date' => '2026-09-24',
+            'start_time' => '2026-09-24 18:09:57',
+        ]);
+        $recording = $this->makeRecordingForLive($stream);
+
+        $transcript = app(AutoTranscribeCompletedRecording::class)->dispatchIfEligible($recording);
+
+        $this->assertInstanceOf(LiveTranscript::class, $transcript);
+        $this->assertSame($stream->id, $transcript->live_streaming_id);
+        $this->assertSame($recording->id, $transcript->live_recording_id);
+        $this->assertSame(LiveTranscriptStatus::Pending, $transcript->status);
+        $this->assertSame('generated', $transcript->source);
+        $this->assertNull($transcript->content);
+
+        Queue::assertPushed(TranscribeLiveTranscript::class, fn (TranscribeLiveTranscript $job): bool => $job->transcriptId === $transcript->id);
+    }
+
+    public function test_auto_transcription_skips_when_uploaded_transcript_already_exists(): void
+    {
+        Queue::fake();
+
+        $stream = LiveStreaming::factory()->create([
+            'platform' => LiveStreamingPlatform::IdnApp->value,
+            'live_date' => '2026-09-24',
+            'start_time' => '2026-09-24 18:09:57',
+        ]);
+        $recording = $this->makeRecordingForLive($stream);
+        $uploaded = LiveTranscript::factory()->create([
+            'live_streaming_id' => $stream->id,
+            'source' => 'upload',
+            'content' => 'Transkrip manual yang tidak boleh ditimpa.',
+        ]);
+
+        $result = app(AutoTranscribeCompletedRecording::class)->dispatchIfEligible($recording);
+
+        $this->assertNull($result);
+        $this->assertSame('upload', $uploaded->fresh()->source);
+        $this->assertSame('Transkrip manual yang tidak boleh ditimpa.', $uploaded->fresh()->content);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_auto_transcription_can_be_disabled_via_config(): void
+    {
+        Queue::fake();
+        config(['live-transcription.auto' => false]);
+
+        $stream = LiveStreaming::factory()->create([
+            'platform' => LiveStreamingPlatform::IdnApp->value,
+            'live_date' => '2026-09-24',
+            'start_time' => '2026-09-24 18:09:57',
+        ]);
+        $recording = $this->makeRecordingForLive($stream);
+
+        $result = app(AutoTranscribeCompletedRecording::class)->dispatchIfEligible($recording);
+
+        $this->assertNull($result);
+        $this->assertDatabaseCount('live_transcripts', 0);
+        Queue::assertNothingPushed();
     }
 
     public function test_transcribe_endpoint_creates_pending_transcript_and_dispatches_job(): void

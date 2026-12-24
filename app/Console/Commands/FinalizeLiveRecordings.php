@@ -8,6 +8,7 @@ use App\Models\LiveRecording;
 use App\Support\CheckMemberLive;
 use App\Support\LiveRecording\Ffmpeg;
 use App\Support\LiveRecording\RecordingPaths;
+use App\Support\LiveTranscription\AutoTranscribeCompletedRecording;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
@@ -32,8 +33,11 @@ class FinalizeLiveRecordings extends Command
     /**
      * Execute the console command.
      */
-    public function handle(CheckMemberLive $memberLive, Ffmpeg $ffmpeg): int
-    {
+    public function handle(
+        CheckMemberLive $memberLive,
+        Ffmpeg $ffmpeg,
+        AutoTranscribeCompletedRecording $autoTranscribe,
+    ): int {
         if (! config('live-recording.enabled')) {
             $this->info('Live recording is disabled (LIVE_RECORDING_ENABLED=false).');
 
@@ -147,6 +151,7 @@ class FinalizeLiveRecordings extends Command
                 ]);
 
                 $disk->delete($segment);
+                $autoTranscribe->dispatchIfEligible($recording);
                 $finalized++;
                 $this->info("Rekaman {$recording->live_slug} selesai.");
             } catch (Throwable $exception) {

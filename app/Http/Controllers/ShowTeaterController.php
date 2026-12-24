@@ -446,7 +446,7 @@ class ShowTeaterController extends Controller
         }
 
         try {
-            $exitCode = Artisan::call('app:fetch-theater-shows', ['--source' => 'jkt48connect']);
+            $exitCode = Artisan::call('app:fetch-theater-shows');
 
             if ($exitCode !== 0) {
                 Log::error('Fetch show teater gagal.', ['exit_code' => $exitCode]);

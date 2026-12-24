@@ -2,9 +2,7 @@
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
-/* @chisel-email-verification */
 use Flux\Flux;
-/* @end-chisel-email-verification */
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;

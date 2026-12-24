@@ -58,4 +58,51 @@ final class LiveRecordingResolver
 
         return $candidates->sortByDesc('started_at')->first();
     }
+
+    public function resolveLiveStreaming(LiveRecording $recording): ?LiveStreaming
+    {
+        $platform = $recording->platform instanceof \BackedEnum ? $recording->platform->value : (string) $recording->platform;
+
+        $query = LiveStreaming::query()->where('platform', $platform);
+
+        if (filled($recording->live_slug)) {
+            $exact = (clone $query)->where('live_id', (string) $recording->live_slug)->first();
+
+            if ($exact !== null) {
+                return $exact;
+            }
+        }
+
+        if ($recording->started_at === null) {
+            return null;
+        }
+
+        $localDate = Timezone::toLocal($recording->started_at)?->toDateString();
+
+        if ($localDate === null) {
+            return null;
+        }
+
+        /** @var Collection<int, LiveStreaming> $candidates */
+        $candidates = (clone $query)
+            ->whereDate('live_date', $localDate)
+            ->orderByDesc('id')
+            ->get();
+
+        if ($candidates->isEmpty()) {
+            return null;
+        }
+
+        return $candidates
+            ->sortBy(function (LiveStreaming $live) use ($recording): int {
+                if ($live->start_time === null) {
+                    return PHP_INT_MAX;
+                }
+
+                $liveStartUtc = Carbon::parse($live->start_time->format('Y-m-d H:i:s'), Timezone::display())->utc();
+
+                return (int) abs($recording->started_at->diffInSeconds($liveStartUtc, false));
+            })
+            ->first();
+    }
 }
