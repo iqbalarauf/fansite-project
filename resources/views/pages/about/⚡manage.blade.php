@@ -215,7 +215,7 @@ new #[Title('About Settings')] class extends Component
         $this->validate([
             'idolName' => ['required', 'string', 'max:255'],
             'idolShortname' => ['nullable', 'string', 'max:100'],
-            'idolPhotoUpload' => ['nullable', 'image', 'max:3072'],
+            'idolPhotoUpload' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'idolDescription' => ['nullable', 'string'],
             'idolAchievements' => ['nullable', 'string'],
             'idolDiscography' => ['nullable', 'string'],
@@ -236,7 +236,7 @@ new #[Title('About Settings')] class extends Component
             'kabeshaItems.*.duration_from' => ['nullable', 'date'],
             'kabeshaItems.*.duration_to' => ['nullable', 'date', 'after_or_equal:kabeshaItems.*.duration_from'],
             'kabeshaPhotoUploads' => ['nullable', 'array'],
-            'kabeshaPhotoUploads.*' => ['image', 'max:3072'],
+            'kabeshaPhotoUploads.*' => ['image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
         ]);
 
         if ($this->idolPhotoUpload) {
@@ -290,7 +290,7 @@ new #[Title('About Settings')] class extends Component
     {
         $this->validate([
             'fanbaseName' => ['required', 'string', 'max:255'],
-            'fanbaseLogoUpload' => ['nullable', 'image', 'max:3072'],
+            'fanbaseLogoUpload' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'fanbaseInstagram' => ['nullable', 'url', 'max:255'],
             'fanbaseTwitter' => ['nullable', 'url', 'max:255'],
             'fanbaseTiktok' => ['nullable', 'url', 'max:255'],
@@ -302,16 +302,16 @@ new #[Title('About Settings')] class extends Component
             'fanbaseGalleryItems' => ['nullable', 'array', 'max:20'],
             'fanbaseGalleryItems.*.caption' => ['nullable', 'string', 'max:255'],
             'fanbaseGalleryUploads' => ['nullable', 'array', 'max:20'],
-            'fanbaseGalleryUploads.*' => ['image', 'max:3072'],
+            'fanbaseGalleryUploads.*' => ['image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'fanbaseHistoryEnabled' => ['boolean'],
             'fanbaseHistorySource' => ['required', 'in:custom,default'],
             'fanbaseHistoryCustomPageId' => ['nullable', 'integer', 'exists:custom_pages,id'],
             'fanbaseHistoryItems' => ['nullable', 'array', 'max:20'],
             'fanbaseHistoryItems.*.description' => ['nullable', 'string', 'max:255'],
             'fanbaseHistoryUploads' => ['nullable', 'array', 'max:20'],
-            'fanbaseHistoryUploads.*' => ['image', 'max:3072'],
+            'fanbaseHistoryUploads.*' => ['image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'fanbaseCtaEnabled' => ['boolean'],
-            'fanbaseCtaBackgroundUpload' => ['nullable', 'image', 'max:3072'],
+            'fanbaseCtaBackgroundUpload' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'fanbaseCtaTitle' => ['nullable', 'string', 'max:255'],
             'fanbaseCtaButton1Text' => ['nullable', 'string', 'max:255'],
             'fanbaseCtaButton1Link' => [

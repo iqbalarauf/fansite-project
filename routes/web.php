@@ -38,9 +38,9 @@ Route::get('/', WelcomeController::class)->name('home');
 Route::get('about/fansite', [AboutController::class, 'fansite'])->name('about.fansite');
 Route::get('about/{slug?}', [AboutController::class, 'show'])->name('about.show');
 
-Route::get('majalah', [PublicMagazineController::class, 'index'])->middleware('feature:magazines')->name('magazine.index');
-Route::get('majalah/{magazine:slug}', [PublicMagazineController::class, 'show'])->middleware('feature:magazines')->name('magazine.show');
-Route::get('majalah/{magazine:slug}/download', [PublicMagazineController::class, 'download'])->middleware('feature:magazines')->name('magazine.download');
+Route::get('majalah', [PublicMagazineController::class, 'index'])->middleware(['feature:magazines', 'throttle:60,1'])->name('magazine.index');
+Route::get('majalah/{magazine:slug}', [PublicMagazineController::class, 'show'])->middleware(['feature:magazines', 'throttle:60,1'])->name('magazine.show');
+Route::get('majalah/{magazine:slug}/download', [PublicMagazineController::class, 'download'])->middleware(['feature:magazines', 'throttle:10,1'])->name('magazine.download');
 
 Route::get('news', [PublicPostController::class, 'index'])->defaults('section', 'news')->middleware('feature:news')->name('news.index');
 Route::get('news/{post}', [PublicPostController::class, 'show'])->defaults('section', 'news')->middleware('feature:news')->name('news.show');
@@ -62,9 +62,9 @@ Route::get('photobooth/{slug?}', [PublicPhotoboothController::class, 'show'])
     ->middleware(['feature:photobooth', 'throttle:30,1'])
     ->name('photobooth.show');
 
-Route::middleware(['auth', 'verified'])->get('admin/search', AdminSearchController::class)->name('admin.search');
+Route::middleware(['auth'])->get('admin/search', AdminSearchController::class)->name('admin.search');
 
-Route::middleware(['auth', 'verified', 'block-view-only-writes'])->group(function () {
+Route::middleware(['auth', 'block-view-only-writes'])->group(function () {
     Route::middleware('role:super_admin,view_only,bank_data_admin')->group(function () {
         Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 

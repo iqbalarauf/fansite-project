@@ -11,9 +11,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class LiveStreamingController extends Controller
 {
@@ -112,12 +114,13 @@ class LiveStreamingController extends Controller
     {
         try {
             $exitCode = Artisan::call('app:fetch-streaming-info');
-            $output = trim(Artisan::output());
 
             if ($exitCode !== 0) {
+                Log::error('Fetch live streaming gagal.', ['exit_code' => $exitCode]);
+
                 return response()->json([
                     'success' => false,
-                    'message' => $output !== '' ? $output : 'Gagal mengambil data live streaming.',
+                    'message' => 'Gagal mengambil data live streaming.',
                 ], 500);
             }
 
@@ -125,13 +128,15 @@ class LiveStreamingController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => $output !== '' ? $output : 'Data berhasil di-fetch!',
+                'message' => 'Data live streaming berhasil diperbarui.',
                 'timestamp' => now(),
             ]);
-        } catch (\Exception $e) {
+        } catch (Throwable $exception) {
+            report($exception);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Error fetching data: '.$e->getMessage(),
+                'message' => 'Terjadi kesalahan saat memproses data live streaming.',
             ], 500);
         }
     }

@@ -35,9 +35,9 @@ final class DashboardAssembler
      */
     public function assemble(Request $request): array
     {
-        $period = $request->get('period', 'all');
+        $period = $request->get('period', 'yearly');
         if ($period === 'default' || ! in_array($period, self::ALLOWED_PERIODS, true)) {
-            $period = 'all';
+            $period = 'yearly';
         }
 
         $showComparison = $request->boolean('comparison', false);
@@ -130,7 +130,7 @@ final class DashboardAssembler
             '6months' => '6 Bulan',
             'yearly' => '1 Tahun',
             'custom' => 'Custom',
-            default => 'All',
+            default => '1 Tahun',
         };
         $customRangeLabel = $hasCustomRange
             ? Carbon::parse($customFrom)->locale('id')->isoFormat('D MMMM YYYY').' – '.Carbon::parse($customTo)->locale('id')->isoFormat('D MMMM YYYY')

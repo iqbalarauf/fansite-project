@@ -91,7 +91,7 @@ new #[Title('Photobooth Settings')] class extends Component
             'photoSlots.*.width' => ['required', 'numeric', 'min:1', 'max:100'],
             'photoSlots.*.height' => ['required', 'numeric', 'min:1', 'max:100'],
             'frameOverlay' => ['boolean'],
-            'frameUpload' => [$this->photoboothId ? 'nullable' : 'required', 'image', 'max:5120'],
+            'frameUpload' => [$this->photoboothId ? 'nullable' : 'required', 'image', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
             'startAt' => [$this->isFullOpen ? 'nullable' : 'required', 'nullable', 'date'],
             'endAt' => [$this->isFullOpen ? 'nullable' : 'required', 'nullable', 'date', 'after_or_equal:startAt'],
             'isFullOpen' => ['boolean'],

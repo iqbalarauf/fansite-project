@@ -263,8 +263,10 @@ class FetchStreamingInfoTest extends TestCase
 
         $response = $this->post(route('live-streaming.fetch-manually'));
 
-        $response->assertOk()->assertJsonPath('success', true);
-        $this->assertStringContainsString('1 data live streaming ditambahkan', (string) $response->json('message'));
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'Data live streaming berhasil diperbarui.');
+        $this->assertStringNotContainsString('1 data live streaming ditambahkan', (string) $response->json('message'));
     }
 
     private function setShortname(string $value): void

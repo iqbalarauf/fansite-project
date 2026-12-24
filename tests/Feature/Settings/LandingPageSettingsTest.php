@@ -204,6 +204,27 @@ class LandingPageSettingsTest extends TestCase
             ->assertSee('#445566', false);
     }
 
+    public function test_hero_button_url_rejects_unsafe_scheme(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::landing-page.index')
+            ->set('heroButton1Enabled', true)
+            ->set('heroButton1Label', 'Unsafe')
+            ->set('heroButton1LinkType', 'url')
+            ->set('heroButton1LinkValue', 'javascript:alert(1)')
+            ->call('save')
+            ->assertHasErrors('heroButton1LinkValue');
+
+        Livewire::test('pages::landing-page.index')
+            ->set('heroButton2Enabled', true)
+            ->set('heroButton2Label', 'Unsafe Data')
+            ->set('heroButton2LinkType', 'url')
+            ->set('heroButton2LinkValue', 'data:text/html,<script>alert(1)</script>')
+            ->call('save')
+            ->assertHasErrors('heroButton2LinkValue');
+    }
+
     public function test_invalid_title_color_is_rejected(): void
     {
         $this->actingAs(User::factory()->create());

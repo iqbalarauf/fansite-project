@@ -406,7 +406,7 @@ new #[Title('Custom Pages')] class extends Component {
         abort_if(auth()->user()?->isViewOnly(), 403);
 
         $this->validate([
-            'imageUpload' => ['nullable', 'image', 'max:3072'],
+            'imageUpload' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
         ]);
 
         if (! $this->imageUpload) {
@@ -495,7 +495,7 @@ new #[Title('Custom Pages')] class extends Component {
 
         $this->validate([
             'galleryUploads' => ['array', 'max:8'],
-            'galleryUploads.*' => ['image', 'max:3072'],
+            'galleryUploads.*' => ['image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
         ], [
             'galleryUploads.max' => __('A gallery can hold at most 8 images.'),
         ]);
@@ -759,7 +759,7 @@ new #[Title('Custom Pages')] class extends Component {
             'backgroundColor' => ['required', 'regex:/^(?:white|slate|indigo|transparent|#[0-9A-Fa-f]{6})$/'],
             'titleAlignment' => ['required', 'in:left,center,right'],
             'heroEnabled' => ['boolean'],
-            'heroImageUpload' => ['nullable', 'image', 'max:3072'],
+            'heroImageUpload' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'blocks' => ['array', 'min:1'],
             'blocks.*.id' => ['required', 'string', 'max:80'],
             'blocks.*.type' => ['required', 'in:container,text,statistic,image,video,gallery,youtube_playlist,internal_embed,button,embed'],

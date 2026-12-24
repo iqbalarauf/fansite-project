@@ -363,8 +363,10 @@ class FetchTheaterShowsTest extends TestCase
 
         $response = $this->post(route('show-teater.fetch-manually'));
 
-        $response->assertOk()->assertJsonPath('success', true);
-        $this->assertStringContainsString('Show terbaru sudah tersinkronisasi', (string) $response->json('message'));
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'Data show teater berhasil diperbarui.');
+        $this->assertStringNotContainsString('Show terbaru sudah tersinkronisasi', (string) $response->json('message'));
     }
 
     public function test_it_saves_seitansai_as_the_event_label(): void

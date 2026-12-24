@@ -3,6 +3,7 @@
 use App\Models\CustomPage;
 use App\Support\HeroLink;
 use App\Support\ImageOptimizer;
+use App\Support\LinkUrl;
 use App\Support\SettingsStore;
 use App\Support\YoutubeEmbed;
 use Flux\Flux;
@@ -125,7 +126,7 @@ new #[Title('Landing Page')] class extends Component
             'name2Color' => ['required', 'string', 'regex:/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
             'galleryMode' => ['required', 'in:photos,videos,both'],
             'welcomeFeedSource' => ['required', 'in:news,blog,magazines,trivia'],
-            'heroImageUpload' => ['nullable', 'image', 'max:3072'],
+            'heroImageUpload' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'heroImageDisplay' => ['required', 'in:fit,contain,adjustable,original'],
             'heroButton1Enabled' => ['boolean'],
             'heroButton1Label' => ['nullable', 'string', 'max:255'],
@@ -141,6 +142,22 @@ new #[Title('Landing Page')] class extends Component
             'merchandiseShopUrl' => ['nullable', 'url', 'max:500'],
             'homepageTabTitle' => ['nullable', 'string', 'max:255'],
         ]);
+
+        $invalidHeroButtonUrl = false;
+
+        foreach ([1, 2] as $index) {
+            $type = $this->{"heroButton{$index}LinkType"};
+            $value = $this->{"heroButton{$index}LinkValue"};
+
+            if ($type === 'url' && filled($value) && ! LinkUrl::isValid($value)) {
+                $this->addError("heroButton{$index}LinkValue", __('Masukkan URL http(s) atau path internal (/...).'));
+                $invalidHeroButtonUrl = true;
+            }
+        }
+
+        if ($invalidHeroButtonUrl) {
+            return;
+        }
 
         if ($this->heroImageUpload) {
             if ($this->heroImagePath) {

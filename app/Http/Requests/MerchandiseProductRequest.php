@@ -32,7 +32,7 @@ class MerchandiseProductRequest extends FormRequest
             'is_active' => ['boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'images' => ['nullable', 'array', 'max:8'],
-            'images.*' => ['image', 'max:5120'],
+            'images.*' => ['image', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
         ];
     }
 }

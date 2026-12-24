@@ -35,7 +35,7 @@ class AddAccountTest extends TestCase
         ]);
     }
 
-    public function test_newly_created_account_receives_email_verification_notification(): void
+    public function test_newly_created_account_is_immediately_verified_without_email_notification(): void
     {
         Notification::fake();
 
@@ -51,9 +51,20 @@ class AddAccountTest extends TestCase
 
         $user = User::where('email', 'verify-me@example.com')->firstOrFail();
 
-        $this->assertNull($user->email_verified_at);
+        $this->assertNotNull($user->email_verified_at);
 
-        Notification::assertSentTo($user, VerifyEmail::class);
+        Notification::assertNotSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_unverified_account_is_not_blocked_from_admin_access(): void
+    {
+        $user = User::factory()->unverified()->create([
+            'role' => UserRole::BankDataAdmin,
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(route('admin.search'))
+            ->assertOk();
     }
 
     public function test_create_account_requires_matching_password_confirmation(): void

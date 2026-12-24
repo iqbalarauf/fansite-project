@@ -144,7 +144,7 @@ class FetchTheaterShowsFansightTest extends TestCase
         $this->assertSame('SHAB0F', ShowTeater::query()->where('show_id', 1)->value('reference_code'));
     }
 
-    public function test_fetch_manually_endpoint_uses_the_fansight_source(): void
+    public function test_fetch_manually_endpoint_rejects_the_fansight_source(): void
     {
         $this->actingAs(User::factory()->create());
         $this->setIdolName('Cornelia Vanisa');
@@ -155,8 +155,10 @@ class FetchTheaterShowsFansightTest extends TestCase
 
         $response = $this->post(route('show-teater.fetch-manually'), ['source' => 'fansight']);
 
-        $response->assertOk()->assertJsonPath('success', true);
-        $this->assertDatabaseHas('show_teater', ['reference_code' => 'SHAB0F']);
+        $response->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Sumber data tidak valid.');
+        $this->assertDatabaseMissing('show_teater', ['reference_code' => 'SHAB0F']);
     }
 
     public function test_fetch_manually_endpoint_rejects_an_invalid_source(): void

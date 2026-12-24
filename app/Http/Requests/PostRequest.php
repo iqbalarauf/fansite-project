@@ -36,13 +36,13 @@ class PostRequest extends FormRequest
             ],
             'excerpt' => ['nullable', 'string', 'max:500'],
             'content' => ['nullable', 'string'],
-            'cover' => ['nullable', 'image', 'max:3072'],
+            'cover' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'status' => ['required', Rule::in(['draft', 'published'])],
             'is_featured' => ['boolean'],
             'published_at' => ['nullable', 'date'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
-            'og_image' => ['nullable', 'image', 'max:3072'],
+            'og_image' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
         ];
     }
 

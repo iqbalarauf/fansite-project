@@ -137,9 +137,13 @@ class DashboardTest extends TestCase
 
         $response = $this->get(route('dashboard'));
         $response->assertOk();
-        $response->assertViewHas('period', 'all');
-        $response->assertSee('All', false);
+        $response->assertViewHas('period', 'yearly');
+        $response->assertSee('1 Tahun', false);
         $response->assertDontSee('Mode Event', false);
+
+        $invalid = $this->get(route('dashboard', ['period' => 'bogus']));
+        $invalid->assertOk();
+        $invalid->assertViewHas('period', 'yearly');
     }
 
     public function test_dashboard_comparison_toggle_passes_data(): void
@@ -188,7 +192,9 @@ class DashboardTest extends TestCase
             ['event_name' => 'Upcoming Meet', 'event_date' => $base->copy()->addDays(3)->toDateString(), 'event_type' => 'meet-greet', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
-        $response = $this->actingAs(User::factory()->create())->get(route('dashboard'));
+        $response = $this->actingAs(User::factory()->create())->get(route('dashboard', [
+            'period' => 'all',
+        ]));
 
         $response->assertOk()->assertViewHas('period', 'all');
         $this->assertSame(['Past Show', 'Past Concert', 'Past Meet'], $response->viewData('pastEvents')->pluck('name')->all());

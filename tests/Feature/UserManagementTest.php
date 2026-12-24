@@ -64,7 +64,7 @@ class UserManagementTest extends TestCase
     public function test_super_admin_can_update_user_information(): void
     {
         $superAdmin = User::factory()->create();
-        $user = User::factory()->viewOnly()->create([
+        $user = User::factory()->unverified()->viewOnly()->create([
             'name' => 'Old Name',
             'email' => 'oldemail@example.com',
         ]);
@@ -82,6 +82,7 @@ class UserManagementTest extends TestCase
         $this->assertSame('New Name', $user->name);
         $this->assertSame('newemail@example.com', $user->email);
         $this->assertSame(UserRole::BankDataAdmin, $user->role);
+        $this->assertNotNull($user->email_verified_at);
     }
 
     public function test_super_admin_can_update_user_password(): void

@@ -58,8 +58,8 @@ new #[Title('Appearance settings')] class extends Component
             'brandColorTertiary' => ['required', 'string', 'regex:/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
             'appName' => ['required', 'string', 'max:255'],
             'descApp' => ['nullable', 'string'],
-            'appLogoUpload' => ['nullable', 'image', 'max:3072'],
-            'loginImageUpload' => ['nullable', 'image', 'max:3072'],
+            'appLogoUpload' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
+            'loginImageUpload' => ['nullable', 'image', 'max:3072', 'dimensions:max_width=8000,max_height=8000'],
             'hideAppName' => ['boolean'],
         ]);
 
