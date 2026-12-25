@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ConcertStatus;
 use App\Http\Requests\ConcertEventRequest;
 use App\Models\ConcertEvents;
 use App\Support\ListingQuery;
@@ -76,15 +77,7 @@ class ConcertEventsController extends Controller
      */
     private function statusLabel(string $status): string
     {
-        return match ($status) {
-            'on-air' => 'On-Air',
-            'off-air' => 'Off-Air',
-            'jkt48-event' => 'JKT48 Event',
-            'media' => 'Media',
-            'ofc-event' => 'OFC Event',
-            'brand' => 'Brand',
-            default => ucfirst($status),
-        };
+        return ConcertStatus::tryFrom($status)?->label() ?? ucfirst($status);
     }
 
     public function store(ConcertEventRequest $request): RedirectResponse

@@ -472,6 +472,8 @@ class DashboardTest extends TestCase
             ['event_name' => 'Media', 'event_date' => $today, 'location' => 'Jakarta', 'status' => 'media', 'created_at' => now(), 'updated_at' => now()],
             ['event_name' => 'OFC', 'event_date' => $today, 'location' => 'Jakarta', 'status' => 'ofc-event', 'created_at' => now(), 'updated_at' => now()],
             ['event_name' => 'JKT48', 'event_date' => $today, 'location' => 'Jakarta', 'status' => 'jkt48-event', 'created_at' => now(), 'updated_at' => now()],
+            ['event_name' => 'JKT48 Special', 'event_date' => $today, 'location' => 'Jakarta', 'status' => 'jkt48-special-show', 'created_at' => now(), 'updated_at' => now()],
+            ['event_name' => 'JKT48 Ramadhan', 'event_date' => $today, 'location' => 'Jakarta', 'status' => 'jkt48-ramadhan-show', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         DB::table('concert_events')->insert([
@@ -487,7 +489,7 @@ class DashboardTest extends TestCase
             'on_air' => 1,
             'brand' => 1,
             'media' => 1,
-            'concert' => 2,
+            'concert' => 4,
         ]);
         $response->assertSee('OFC/JKT48 Concert');
     }

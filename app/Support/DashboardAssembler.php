@@ -327,6 +327,8 @@ final class DashboardAssembler
             'media' => 'media',
             'ofc-event' => 'ofc_event',
             'jkt48-event' => 'jkt48_event',
+            'jkt48-special-show' => 'jkt48_special_show',
+            'jkt48-ramadhan-show' => 'jkt48_ramadhan_show',
         ];
 
         $sums = [];
@@ -347,8 +349,11 @@ final class DashboardAssembler
             'on_air' => (int) ($events?->on_air ?? 0),
             'brand' => (int) ($events?->brand ?? 0),
             'media' => (int) ($events?->media ?? 0),
-            // OFC Event + JKT48 Event digabung.
-            'concert' => (int) ($events?->ofc_event ?? 0) + (int) ($events?->jkt48_event ?? 0),
+            // OFC JKT48 Event + JKT48 Concert + JKT48 Special/Ramadhan Show digabung.
+            'concert' => (int) ($events?->ofc_event ?? 0)
+                + (int) ($events?->jkt48_event ?? 0)
+                + (int) ($events?->jkt48_special_show ?? 0)
+                + (int) ($events?->jkt48_ramadhan_show ?? 0),
         ];
     }
 

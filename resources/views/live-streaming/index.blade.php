@@ -15,12 +15,16 @@
                         Fetch Data
                     </button>
                 @endunless
-                <flux:button variant="outline" icon="film" :href="route('live-recordings.index')">
-                    Rekaman Live
-                </flux:button>
-                <flux:button variant="outline" icon="document-text" :href="route('live-transcript.index')">
-                    Live Transcript
-                </flux:button>
+                @if (\App\Support\SettingBag::featureEnabled('live_recording'))
+                    <flux:button variant="outline" icon="film" :href="route('live-recordings.index')">
+                        Rekaman Live
+                    </flux:button>
+                @endif
+                @if (\App\Support\SettingBag::featureEnabled('live_transcript'))
+                    <flux:button variant="outline" icon="document-text" :href="route('live-transcript.index')">
+                        Live Transcript
+                    </flux:button>
+                @endif
                 <flux:button variant="filled" icon="arrow-down-tray" :href="route('live-streaming.export')">
                     Export to Excel
                 </flux:button>
@@ -109,13 +113,15 @@
                                 <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">{{ $liveStream->additional_info ?: '–' }}</td>
                                 <td class="px-4 py-3 text-right">
                                     <div class="flex items-center justify-end gap-3">
-                                        <button
-                                            type="button"
-                                            class="admin-action-link"
-                                            onclick="openTranscriptModal({{ $liveStream->id }})"
-                                        >
-                                            Transkrip
-                                        </button>
+                                        @if (\App\Support\SettingBag::featureEnabled('live_transcript'))
+                                            <button
+                                                type="button"
+                                                class="admin-action-link"
+                                                onclick="openTranscriptModal({{ $liveStream->id }})"
+                                            >
+                                                Transkrip
+                                            </button>
+                                        @endif
                                         <button
                                             type="button"
                                             class="admin-action-link"
@@ -349,7 +355,9 @@
         </div>
     </flux:modal>
 
-    <x-live-transcript-modal />
+    @if (\App\Support\SettingBag::featureEnabled('live_transcript'))
+        <x-live-transcript-modal />
+    @endif
 
     <script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@1.5.11/dist/html2canvas-pro.min.js"></script>
     <script>

@@ -85,7 +85,11 @@ class AdminSearchController extends Controller
 
         if ($user->isContentCreator()) {
             $items[] = ['label' => __('Statistik Live'), 'url' => route('live-streaming.dashboard')];
-            $items[] = ['label' => __('Rekaman Live'), 'url' => route('live-recordings.index')];
+
+            if (SettingBag::featureEnabled('live_recording')) {
+                $items[] = ['label' => __('Rekaman Live'), 'url' => route('live-recordings.index')];
+            }
+
             $items[] = ['label' => __('Galeri'), 'url' => route('content.gallery.index')];
 
             if (SettingBag::featureEnabled('blog')) {
@@ -98,6 +102,10 @@ class AdminSearchController extends Controller
             $items[] = ['label' => __('Meet & Greet Events'), 'url' => route('meet-greet-events.index')];
             $items[] = ['label' => __('Concert & Events'), 'url' => route('concert-events.index')];
             $items[] = ['label' => __('Live Streaming'), 'url' => route('live-streaming.index')];
+
+            if (SettingBag::featureEnabled('live_transcript')) {
+                $items[] = ['label' => __('Live Transcript'), 'url' => route('live-transcript.index')];
+            }
         }
 
         if ($user->canAccessPages()) {
@@ -117,13 +125,15 @@ class AdminSearchController extends Controller
                 $items[] = ['label' => __('Blog'), 'url' => route('content.blog.index')];
             }
 
-            $items[] = ['label' => __('Timeline'), 'url' => route('content.timeline.index')];
+            if (SettingBag::featureEnabled('timeline')) {
+                $items[] = ['label' => __('Timeline'), 'url' => route('content.timeline.index')];
+            }
 
             if (SettingBag::featureEnabled('trivia')) {
                 $items[] = ['label' => __('Trivia'), 'url' => route('content.trivia.index')];
             }
 
-            if ($user->isSuperAdmin()) {
+            if ($user->isSuperAdmin() && SettingBag::featureEnabled('photobooth')) {
                 $items[] = ['label' => __('Photobooth'), 'url' => route('photobooth.edit')];
             }
         }

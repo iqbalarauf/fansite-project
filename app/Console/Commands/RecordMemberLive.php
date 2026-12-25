@@ -9,6 +9,7 @@ use App\Models\LiveRecording;
 use App\Support\CheckMemberLive;
 use App\Support\LiveRecording\Ffmpeg;
 use App\Support\LiveRecording\RecordingPaths;
+use App\Support\SettingBag;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -38,6 +39,12 @@ class RecordMemberLive extends Command
     {
         if (! config('live-recording.enabled')) {
             $this->info('Live recording is disabled (LIVE_RECORDING_ENABLED=false).');
+
+            return self::SUCCESS;
+        }
+
+        if (! SettingBag::featureEnabled('live_recording')) {
+            $this->info('Fitur Live Recording dinonaktifkan dari Features Activation.');
 
             return self::SUCCESS;
         }

@@ -17,6 +17,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -275,6 +277,30 @@ class LiveTranscriptTest extends TestCase
     {
         Queue::fake();
         config(['live-transcription.auto' => false]);
+
+        $stream = LiveStreaming::factory()->create([
+            'platform' => LiveStreamingPlatform::IdnApp->value,
+            'live_date' => '2026-09-24',
+            'start_time' => '2026-09-24 18:09:57',
+        ]);
+        $recording = $this->makeRecordingForLive($stream);
+
+        $result = app(AutoTranscribeCompletedRecording::class)->dispatchIfEligible($recording);
+
+        $this->assertNull($result);
+        $this->assertDatabaseCount('live_transcripts', 0);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_auto_transcription_respects_live_transcript_feature_toggle(): void
+    {
+        Queue::fake();
+
+        DB::table('app_settings')->updateOrInsert(
+            ['key' => 'live_transcript_enabled'],
+            ['value' => 'false', 'created_at' => now(), 'updated_at' => now()],
+        );
+        Cache::forget('app_settings');
 
         $stream = LiveStreaming::factory()->create([
             'platform' => LiveStreamingPlatform::IdnApp->value,

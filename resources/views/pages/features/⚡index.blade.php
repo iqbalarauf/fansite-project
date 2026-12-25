@@ -16,9 +16,15 @@ new #[Title('Features Activation')] class extends Component
 
     public bool $triviaEnabled = true;
 
+    public bool $timelineEnabled = true;
+
     public bool $photoboothEnabled = true;
 
     public bool $merchandiseEnabled = true;
+
+    public bool $liveTranscriptEnabled = true;
+
+    public bool $liveRecordingEnabled = true;
 
     public bool $sheetIntegrationEnabled = false;
 
@@ -32,8 +38,11 @@ new #[Title('Features Activation')] class extends Component
         $this->blogEnabled = filter_var($settings['blog_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
         $this->magazineEnabled = filter_var($settings['magazines_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
         $this->triviaEnabled = filter_var($settings['trivia_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
+        $this->timelineEnabled = filter_var($settings['timeline_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
         $this->photoboothEnabled = filter_var($settings['photobooth_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
         $this->merchandiseEnabled = filter_var($settings['merchandise_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
+        $this->liveTranscriptEnabled = filter_var($settings['live_transcript_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
+        $this->liveRecordingEnabled = filter_var($settings['live_recording_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
         $this->sheetIntegrationEnabled = filter_var($settings['sheet_integration_enabled'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
     }
 
@@ -44,8 +53,11 @@ new #[Title('Features Activation')] class extends Component
             'blog_enabled' => $this->blogEnabled ? 'true' : 'false',
             'magazines_enabled' => $this->magazineEnabled ? 'true' : 'false',
             'trivia_enabled' => $this->triviaEnabled ? 'true' : 'false',
+            'timeline_enabled' => $this->timelineEnabled ? 'true' : 'false',
             'photobooth_enabled' => $this->photoboothEnabled ? 'true' : 'false',
             'merchandise_enabled' => $this->merchandiseEnabled ? 'true' : 'false',
+            'live_transcript_enabled' => $this->liveTranscriptEnabled ? 'true' : 'false',
+            'live_recording_enabled' => $this->liveRecordingEnabled ? 'true' : 'false',
             'sheet_integration_enabled' => $this->sheetIntegrationEnabled ? 'true' : 'false',
         ]);
 
@@ -61,63 +73,77 @@ new #[Title('Features Activation')] class extends Component
 
     <div class="mt-5 w-full">
         <form wire:submit="save" class="space-y-6">
+            @php
+                $featureToggles = [
+                    [
+                        'property' => 'newsEnabled',
+                        'label' => __('News'),
+                        'description' => __('Tampilkan menu dan halaman publik News.'),
+                    ],
+                    [
+                        'property' => 'blogEnabled',
+                        'label' => __('Blog'),
+                        'description' => __('Tampilkan menu dan halaman publik Blog.'),
+                    ],
+                    [
+                        'property' => 'magazineEnabled',
+                        'label' => __('Majalah'),
+                        'description' => __('Tampilkan menu dan halaman publik Majalah.'),
+                    ],
+                    [
+                        'property' => 'triviaEnabled',
+                        'label' => __('Trivia'),
+                        'description' => __('Tampilkan menu dan halaman publik Trivia.'),
+                    ],
+                    [
+                        'property' => 'timelineEnabled',
+                        'label' => __('Timeline'),
+                        'description' => __('Tampilkan menu, halaman publik, dan pengelolaan Timeline.'),
+                    ],
+                    [
+                        'property' => 'photoboothEnabled',
+                        'label' => __('Photobooth'),
+                        'description' => __('Tampilkan menu dan halaman publik Photobooth.'),
+                    ],
+                    [
+                        'property' => 'merchandiseEnabled',
+                        'label' => __('Merchandise'),
+                        'description' => __('Tampilkan menu dan halaman katalog Merchandise.'),
+                    ],
+                    [
+                        'property' => 'liveTranscriptEnabled',
+                        'label' => __('Live Transcript'),
+                        'description' => __('Aktifkan halaman Live Transcript, aksi transkrip di Live Streaming, pencarian, upload, dan speech to text.'),
+                    ],
+                    [
+                        'property' => 'liveRecordingEnabled',
+                        'label' => __('Live Recording'),
+                        'description' => __('Aktifkan perekaman live otomatis dan tampilkan menu Rekaman Live.'),
+                    ],
+                    [
+                        'property' => 'sheetIntegrationEnabled',
+                        'label' => __('Sheet Integration'),
+                        'description' => __('Tampilkan menu Sheet Integration (sinkronisasi Master Data dengan Google Sheet). Nonaktif secara default.'),
+                    ],
+                ];
+            @endphp
+
             <div class="grid gap-6">
-                <div class="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-                    <label class="flex items-start gap-3">
-                        <input type="checkbox" wire:model="newsEnabled" value="1" class="mt-0.5 rounded border-zinc-300 text-blue-600">
-                        <span class="text-sm text-zinc-700 dark:text-zinc-200">
-                            <span class="font-medium">{{ __('News') }}</span>
-                            <span class="block text-xs text-zinc-500 dark:text-zinc-400">{{ __('Tampilkan menu dan halaman publik News.') }}</span>
-                        </span>
-                    </label>
+                <div class="space-y-5 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                    @foreach ($featureToggles as $toggle)
+                        <div class="flex items-center justify-between gap-4" wire:key="feature-toggle-{{ $toggle['property'] }}">
+                            <div class="min-w-0">
+                                <p class="text-sm font-medium text-zinc-700 dark:text-zinc-200">{{ $toggle['label'] }}</p>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ $toggle['description'] }}</p>
+                            </div>
 
-                    <label class="flex items-start gap-3">
-                        <input type="checkbox" wire:model="blogEnabled" value="1" class="mt-0.5 rounded border-zinc-300 text-blue-600">
-                        <span class="text-sm text-zinc-700 dark:text-zinc-200">
-                            <span class="font-medium">{{ __('Blog') }}</span>
-                            <span class="block text-xs text-zinc-500 dark:text-zinc-400">{{ __('Tampilkan menu dan halaman publik Blog.') }}</span>
-                        </span>
-                    </label>
-
-                    <label class="flex items-start gap-3">
-                        <input type="checkbox" wire:model="magazineEnabled" value="1" class="mt-0.5 rounded border-zinc-300 text-blue-600">
-                        <span class="text-sm text-zinc-700 dark:text-zinc-200">
-                            <span class="font-medium">{{ __('Majalah') }}</span>
-                            <span class="block text-xs text-zinc-500 dark:text-zinc-400">{{ __('Tampilkan menu dan halaman publik Majalah.') }}</span>
-                        </span>
-                    </label>
-
-                    <label class="flex items-start gap-3">
-                        <input type="checkbox" wire:model="triviaEnabled" value="1" class="mt-0.5 rounded border-zinc-300 text-blue-600">
-                        <span class="text-sm text-zinc-700 dark:text-zinc-200">
-                            <span class="font-medium">{{ __('Trivia') }}</span>
-                            <span class="block text-xs text-zinc-500 dark:text-zinc-400">{{ __('Tampilkan menu dan halaman publik Trivia.') }}</span>
-                        </span>
-                    </label>
-
-                    <label class="flex items-start gap-3">
-                        <input type="checkbox" wire:model="photoboothEnabled" value="1" class="mt-0.5 rounded border-zinc-300 text-blue-600">
-                        <span class="text-sm text-zinc-700 dark:text-zinc-200">
-                            <span class="font-medium">{{ __('Photobooth') }}</span>
-                            <span class="block text-xs text-zinc-500 dark:text-zinc-400">{{ __('Tampilkan menu dan halaman publik Photobooth.') }}</span>
-                        </span>
-                    </label>
-
-                    <label class="flex items-start gap-3">
-                        <input type="checkbox" wire:model="merchandiseEnabled" value="1" class="mt-0.5 rounded border-zinc-300 text-blue-600">
-                        <span class="text-sm text-zinc-700 dark:text-zinc-200">
-                            <span class="font-medium">{{ __('Merchandise') }}</span>
-                            <span class="block text-xs text-zinc-500 dark:text-zinc-400">{{ __('Tampilkan menu dan halaman katalog Merchandise.') }}</span>
-                        </span>
-                    </label>
-
-                    <label class="flex items-start gap-3">
-                        <input type="checkbox" wire:model="sheetIntegrationEnabled" value="1" class="mt-0.5 rounded border-zinc-300 text-blue-600">
-                        <span class="text-sm text-zinc-700 dark:text-zinc-200">
-                            <span class="font-medium">{{ __('Sheet Integration') }}</span>
-                            <span class="block text-xs text-zinc-500 dark:text-zinc-400">{{ __('Tampilkan menu Sheet Integration (sinkronisasi Master Data dengan Google Sheet). Nonaktif secara default.') }}</span>
-                        </span>
-                    </label>
+                            <flux:switch
+                                wire:model="{{ $toggle['property'] }}"
+                                :aria-label="$toggle['label']"
+                                class="shrink-0"
+                            />
+                        </div>
+                    @endforeach
                 </div>
             </div>
 

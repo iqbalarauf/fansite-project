@@ -17,7 +17,7 @@ final class HeroLink
      */
     public static function listPages(): array
     {
-        return [
+        $pages = [
             'home' => 'Beranda',
             'about.idol' => 'About Idol ('.self::aboutPath(self::idolSlug()).')',
             'about.fansite' => 'About Fansite ('.self::aboutPath(self::fanbaseSlug()).')',
@@ -31,6 +31,16 @@ final class HeroLink
             'photobooth.show' => 'Photobooth',
             'merchandise.index' => 'Merchandise',
         ];
+
+        if (! SettingBag::featureEnabled('timeline')) {
+            unset($pages['timeline.index']);
+        }
+
+        if (! SettingBag::featureEnabled('photobooth')) {
+            unset($pages['photobooth.show']);
+        }
+
+        return $pages;
     }
 
     /**
@@ -58,6 +68,8 @@ final class HeroLink
         return match ($key) {
             'about.idol' => self::aboutUrl(self::idolSlug()),
             'about.fansite' => self::aboutUrl(self::fanbaseSlug()),
+            'timeline.index' => SettingBag::featureEnabled('timeline') && Route::has('timeline.index') ? route('timeline.index') : null,
+            'photobooth.show' => SettingBag::featureEnabled('photobooth') && Route::has('photobooth.show') ? route('photobooth.show') : null,
             default => Route::has($key) ? route($key) : null,
         };
     }

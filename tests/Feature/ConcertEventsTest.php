@@ -42,6 +42,35 @@ class ConcertEventsTest extends TestCase
         ]);
     }
 
+    public function test_new_jkt48_concert_statuses_can_be_saved_and_displayed(): void
+    {
+        $user = User::factory()->create();
+
+        foreach ([
+            'jkt48-special-show' => 'JKT48 Special Show',
+            'jkt48-ramadhan-show' => 'JKT48 Ramadhan Show',
+        ] as $status => $label) {
+            $this->actingAs($user)->post(route('concert-events.store'), [
+                'event_name' => $label,
+                'event_date' => '2026-10-10',
+                'location' => 'Jakarta',
+                'status' => $status,
+            ])->assertRedirect(route('concert-events.index'));
+
+            $this->assertDatabaseHas('concert_events', [
+                'event_name' => $label,
+                'status' => $status,
+            ]);
+        }
+
+        $this->actingAs($user)->get(route('concert-events.index'))
+            ->assertOk()
+            ->assertSee('JKT48 Concert')
+            ->assertSee('OFC JKT48 Event')
+            ->assertSee('JKT48 Special Show')
+            ->assertSee('JKT48 Ramadhan Show');
+    }
+
     public function test_status_is_required_for_create(): void
     {
         $user = User::factory()->create();

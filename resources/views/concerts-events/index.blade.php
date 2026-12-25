@@ -39,12 +39,9 @@
 
                     <select name="status" onchange="this.form.submit()" class="admin-filter-select">
                         <option value="" {{ $filters['status'] === '' ? 'selected' : '' }}>{{ __('Semua Status') }}</option>
-                        <option value="on-air" {{ $filters['status'] === 'on-air' ? 'selected' : '' }}>On-Air</option>
-                        <option value="off-air" {{ $filters['status'] === 'off-air' ? 'selected' : '' }}>Off-Air</option>
-                        <option value="jkt48-event" {{ $filters['status'] === 'jkt48-event' ? 'selected' : '' }}>JKT48 Event</option>
-                        <option value="media" {{ $filters['status'] === 'media' ? 'selected' : '' }}>Media</option>
-                        <option value="ofc-event" {{ $filters['status'] === 'ofc-event' ? 'selected' : '' }}>OFC Event</option>
-                        <option value="brand" {{ $filters['status'] === 'brand' ? 'selected' : '' }}>Brand</option>
+                        @foreach (\App\Enums\ConcertStatus::cases() as $statusOption)
+                            <option value="{{ $statusOption->value }}" {{ $filters['status'] === $statusOption->value ? 'selected' : '' }}>{{ $statusOption->label() }}</option>
+                        @endforeach
                     </select>
 
                     <select name="sort_by" onchange="this.form.submit()" class="admin-filter-select">
@@ -95,20 +92,11 @@
                                 <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">{{ $event->event_date?->translatedFormat('d F Y') }}</td>
                                 <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">{{ $event->location }}</td>
                                 <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">
-                                    @if ($event->status === 'on-air')
-                                        <flux:badge color="lime" size="sm">On-Air</flux:badge>
-                                    @elseif ($event->status === 'off-air')
-                                        <flux:badge color="zinc" size="sm">Off-Air</flux:badge>
-                                    @elseif ($event->status === 'jkt48-event')
-                                        <flux:badge color="purple" size="sm">JKT48 Event</flux:badge>
-                                    @elseif ($event->status === 'media')
-                                        <flux:badge color="blue" size="sm">Media</flux:badge>
-                                    @elseif ($event->status === 'ofc-event')
-                                        <flux:badge color="orange" size="sm">OFC Event</flux:badge>
-                                    @elseif ($event->status === 'brand')
-                                        <flux:badge color="pink" size="sm">Brand</flux:badge>
+                                    @php($eventStatus = \App\Enums\ConcertStatus::tryFrom((string) $event->status))
+                                    @if ($eventStatus)
+                                        <flux:badge color="{{ $eventStatus->badgeColor() }}" size="sm">{{ $eventStatus->label() }}</flux:badge>
                                     @else
-                                        <flux:badge color="gray" size="sm">{{ ucfirst($event->status) }}</flux:badge>
+                                        <flux:badge color="gray" size="sm">{{ ucfirst((string) $event->status) }}</flux:badge>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-zinc-600 dark:text-zinc-300">
@@ -190,12 +178,9 @@
                 <div>
                     <flux:label>Status</flux:label>
                     <select name="status" class="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
-                        <option value="off-air" {{ old('status') === 'off-air' ? 'selected' : '' }}>Off-Air</option>
-                        <option value="on-air" {{ old('status') === 'on-air' ? 'selected' : '' }}>On-Air</option>
-                        <option value="jkt48-event" {{ old('status') === 'jkt48-event' ? 'selected' : '' }}>JKT48 Event</option>
-                        <option value="media" {{ old('status') === 'media' ? 'selected' : '' }}>Media</option>
-                        <option value="ofc-event" {{ old('status') === 'ofc-event' ? 'selected' : '' }}>OFC Event</option>
-                        <option value="brand" {{ old('status') === 'brand' ? 'selected' : '' }}>Brand</option>
+                        @foreach (\App\Enums\ConcertStatus::cases() as $statusOption)
+                            <option value="{{ $statusOption->value }}" {{ old('status') === $statusOption->value ? 'selected' : '' }}>{{ $statusOption->label() }}</option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -241,12 +226,9 @@
                 <div>
                     <flux:label>Status</flux:label>
                     <select name="status" class="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
-                        <option value="off-air">Off-Air</option>
-                        <option value="on-air">On-Air</option>
-                        <option value="jkt48-event">JKT48 Event</option>
-                        <option value="media">Media</option>
-                        <option value="ofc-event">OFC Event</option>
-                        <option value="brand">Brand</option>
+                        @foreach (\App\Enums\ConcertStatus::cases() as $statusOption)
+                            <option value="{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -281,10 +263,7 @@
             document.getElementById('edit-event-date').value = eventData.event_date || '';
             document.getElementById('edit-location').value = eventData.location || '';
             document.getElementById('edit-purchase-link').value = eventData.purchase_link || '';
-
-            document.querySelectorAll('#edit-concert-event-form input[name="status"]').forEach((radio) => {
-                radio.checked = radio.value === eventData.status;
-            });
+            document.querySelector('#edit-concert-event-form select[name="status"]').value = eventData.status || 'off-air';
 
             Flux.modal('modal-edit-concert-event').show();
         }

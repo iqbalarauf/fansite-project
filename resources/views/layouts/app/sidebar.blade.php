@@ -50,6 +50,11 @@
                             <flux:sidebar.item icon="video-camera" :href="route('live-streaming.index')" :current="request()->routeIs('live-streaming.index')" wire:navigate>
                                 {{ __('Live Streaming') }}
                             </flux:sidebar.item>
+                            @if (\App\Support\SettingBag::featureEnabled('live_transcript'))
+                                <flux:sidebar.item icon="document-text" :href="route('live-transcript.index')" :current="request()->routeIs('live-transcript.*')" wire:navigate>
+                                    {{ __('Live Transcript') }}
+                                </flux:sidebar.item>
+                            @endif
                         </div>
                     </div>
                 @endif
@@ -98,11 +103,11 @@
                                     {{ __('Majalah') }}
                                 </flux:sidebar.item>
                             @endif
-                            @unless (auth()->user()?->isContentCreator())
+                            @if (\App\Support\SettingBag::featureEnabled('timeline') && ! auth()->user()?->isContentCreator())
                                 <flux:sidebar.item icon="clock" :href="route('content.timeline.index')" :current="request()->routeIs('content.timeline.*')" wire:navigate>
                                     {{ __('Timeline') }}
                                 </flux:sidebar.item>
-                            @endunless
+                            @endif
                             @if ($__triviaEnabled && ! auth()->user()?->isContentCreator())
                                 <flux:sidebar.item icon="question-mark-circle" :href="route('content.trivia.index')" :current="request()->routeIs('content.trivia.*')" wire:navigate>
                                     {{ __('Trivia') }}
@@ -113,14 +118,16 @@
                                     {{ __('Merchandise') }}
                                 </flux:sidebar.item>
                             @endif
-                            @if (auth()->user()?->isSuperAdmin())
+                            @if (auth()->user()?->isSuperAdmin() && \App\Support\SettingBag::featureEnabled('photobooth'))
                                 <flux:sidebar.item icon="camera" :href="route('photobooth.edit')" :current="request()->routeIs('photobooth.edit')" wire:navigate>
                                     {{ __('Photobooth') }}
                                 </flux:sidebar.item>
                             @endif
-                            <flux:sidebar.item icon="film" :href="route('live-recordings.index')" :current="request()->routeIs('live-recordings.*')" wire:navigate>
-                                {{ __('Rekaman Live') }}
-                            </flux:sidebar.item>
+                            @if (\App\Support\SettingBag::featureEnabled('live_recording'))
+                                <flux:sidebar.item icon="film" :href="route('live-recordings.index')" :current="request()->routeIs('live-recordings.*')" wire:navigate>
+                                    {{ __('Rekaman Live') }}
+                                </flux:sidebar.item>
+                            @endif
                         </div>
                     </div>
                 @endif

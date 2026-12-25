@@ -7,6 +7,7 @@ use App\Enums\LiveTranscriptStatus;
 use App\Jobs\TranscribeLiveTranscript;
 use App\Models\LiveRecording;
 use App\Models\LiveTranscript;
+use App\Support\SettingBag;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -16,6 +17,10 @@ final class AutoTranscribeCompletedRecording
 
     public function dispatchIfEligible(LiveRecording $recording): ?LiveTranscript
     {
+        if (! SettingBag::featureEnabled('live_transcript')) {
+            return null;
+        }
+
         if (! filter_var(config('live-transcription.enabled', true), FILTER_VALIDATE_BOOLEAN)) {
             return null;
         }

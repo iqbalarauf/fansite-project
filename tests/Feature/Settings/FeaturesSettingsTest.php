@@ -17,7 +17,15 @@ class FeaturesSettingsTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $this->get(route('features.edit'))->assertOk()->assertSee('Features Activation')->assertSee('Sheet Integration');
+        $response = $this->get(route('features.edit'));
+
+        $response->assertOk()
+            ->assertSee('Features Activation')
+            ->assertSee('Sheet Integration')
+            ->assertSee('Live Transcript')
+            ->assertSee('Live Recording')
+            ->assertDontSee('type="checkbox"', false)
+            ->assertSee('data-flux-switch', false);
     }
 
     public function test_features_page_lists_feature_toggles_without_landing_cards(): void
@@ -27,6 +35,7 @@ class FeaturesSettingsTest extends TestCase
         $this->get(route('features.edit'))
             ->assertOk()
             ->assertSee('News')
+            ->assertSee('Timeline')
             ->assertSee('Photobooth')
             ->assertDontSee('Galeri di Landing Page')
             ->assertDontSee('Konten yang ditampilkan di Landing Page');
@@ -77,6 +86,58 @@ class FeaturesSettingsTest extends TestCase
 
         $this->assertTrue(SettingBag::featureEnabled('news'));
         $this->assertTrue(SettingBag::featureEnabled('magazines'));
+    }
+
+    public function test_live_features_are_enabled_by_default_and_can_be_toggled(): void
+    {
+        $this->assertTrue(SettingBag::featureEnabled('live_transcript'));
+        $this->assertTrue(SettingBag::featureEnabled('live_recording'));
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::features.index')
+            ->set('liveTranscriptEnabled', false)
+            ->set('liveRecordingEnabled', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $settings = DB::table('app_settings')->pluck('value', 'key');
+
+        $this->assertSame('false', $settings['live_transcript_enabled']);
+        $this->assertSame('false', $settings['live_recording_enabled']);
+        $this->assertFalse(SettingBag::featureEnabled('live_transcript'));
+        $this->assertFalse(SettingBag::featureEnabled('live_recording'));
+
+        Livewire::test('pages::features.index')
+            ->set('liveTranscriptEnabled', true)
+            ->set('liveRecordingEnabled', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertTrue(SettingBag::featureEnabled('live_transcript'));
+        $this->assertTrue(SettingBag::featureEnabled('live_recording'));
+    }
+
+    public function test_timeline_is_enabled_by_default_and_can_be_toggled(): void
+    {
+        $this->assertTrue(SettingBag::featureEnabled('timeline'));
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::features.index')
+            ->set('timelineEnabled', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('false', DB::table('app_settings')->where('key', 'timeline_enabled')->value('value'));
+        $this->assertFalse(SettingBag::featureEnabled('timeline'));
+
+        Livewire::test('pages::features.index')
+            ->set('timelineEnabled', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertTrue(SettingBag::featureEnabled('timeline'));
     }
 
     public function test_sheet_integration_is_disabled_by_default_and_can_be_toggled(): void

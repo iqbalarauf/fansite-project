@@ -52,7 +52,7 @@ Route::get('schedule', ScheduleController::class)->name('schedule.index');
 
 Route::get('galeri', [PublicGalleryController::class, 'index'])->name('gallery.index');
 
-Route::get('timeline', [PublicTimelineController::class, 'index'])->name('timeline.index');
+Route::get('timeline', [PublicTimelineController::class, 'index'])->middleware('feature:timeline')->name('timeline.index');
 
 Route::get('trivia', [PublicTriviaController::class, 'index'])->middleware('feature:trivia')->name('trivia.index');
 
@@ -101,24 +101,26 @@ Route::middleware(['auth', 'block-view-only-writes'])->group(function () {
 
         // Live Streaming
         Route::get('live-streaming', [LiveStreamingController::class, 'index'])->name('live-streaming.index');
-        Route::get('live-transcript', [LiveTranscriptController::class, 'index'])->name('live-transcript.index');
+        Route::get('live-transcript', [LiveTranscriptController::class, 'index'])->middleware('feature:live_transcript')->name('live-transcript.index');
         Route::get('live-streaming/export', [LiveStreamingController::class, 'export'])->name('live-streaming.export');
         Route::post('live-streaming', [LiveStreamingController::class, 'store'])->name('live-streaming.store');
         Route::post('live-streaming/fetch', [LiveStreamingController::class, 'fetchManually'])->name('live-streaming.fetch-manually');
         Route::put('live-streaming/{liveStreaming}', [LiveStreamingController::class, 'update'])->name('live-streaming.update');
-        Route::get('live-streaming/{liveStreaming}/transcript', [LiveTranscriptController::class, 'show'])->name('live-streaming.transcript.show');
-        Route::post('live-streaming/{liveStreaming}/transcript/upload', [LiveTranscriptController::class, 'upload'])->name('live-streaming.transcript.upload');
-        Route::post('live-streaming/{liveStreaming}/transcript/transcribe', [LiveTranscriptController::class, 'transcribe'])->name('live-streaming.transcript.transcribe');
+        Route::get('live-streaming/{liveStreaming}/transcript', [LiveTranscriptController::class, 'show'])->middleware('feature:live_transcript')->name('live-streaming.transcript.show');
+        Route::post('live-streaming/{liveStreaming}/transcript/upload', [LiveTranscriptController::class, 'upload'])->middleware('feature:live_transcript')->name('live-streaming.transcript.upload');
+        Route::post('live-streaming/{liveStreaming}/transcript/transcribe', [LiveTranscriptController::class, 'transcribe'])->middleware('feature:live_transcript')->name('live-streaming.transcript.transcribe');
 
         // Live Recording management
-        Route::delete('live-recordings/{recording}', [LiveRecordingController::class, 'destroy'])->name('live-recordings.destroy');
+        Route::delete('live-recordings/{recording}', [LiveRecordingController::class, 'destroy'])->middleware('feature:live_recording')->name('live-recordings.destroy');
     });
 
     Route::middleware('role:super_admin,view_only,bank_data_admin,content_creator')->group(function () {
         Route::get('live-streaming/dashboard', [LiveStreamingDashboardController::class, 'index'])->name('live-streaming.dashboard');
-        Route::get('live-recordings', [LiveRecordingController::class, 'index'])->name('live-recordings.index');
-        Route::get('live-recordings/{recording}/download', [LiveRecordingController::class, 'download'])->name('live-recordings.download');
-        Route::get('live-recordings/{recording}', [LiveRecordingController::class, 'preview'])->name('live-recordings.preview');
+        Route::middleware('feature:live_recording')->group(function (): void {
+            Route::get('live-recordings', [LiveRecordingController::class, 'index'])->name('live-recordings.index');
+            Route::get('live-recordings/{recording}/download', [LiveRecordingController::class, 'download'])->name('live-recordings.download');
+            Route::get('live-recordings/{recording}', [LiveRecordingController::class, 'preview'])->name('live-recordings.preview');
+        });
     });
 
     Route::middleware('role:super_admin,view_only')->group(function () {
@@ -146,10 +148,12 @@ Route::middleware(['auth', 'block-view-only-writes'])->group(function () {
             Route::delete('{id}', [PostController::class, 'destroy'])->defaults('section', ContentSection::News->value)->name('destroy');
         });
 
-        Route::get('content/timeline', [TimelineController::class, 'index'])->name('content.timeline.index');
-        Route::post('content/timeline', [TimelineController::class, 'store'])->name('content.timeline.store');
-        Route::put('content/timeline/{timeline}', [TimelineController::class, 'update'])->name('content.timeline.update');
-        Route::delete('content/timeline/{timeline}', [TimelineController::class, 'destroy'])->name('content.timeline.destroy');
+        Route::middleware('feature:timeline')->group(function (): void {
+            Route::get('content/timeline', [TimelineController::class, 'index'])->name('content.timeline.index');
+            Route::post('content/timeline', [TimelineController::class, 'store'])->name('content.timeline.store');
+            Route::put('content/timeline/{timeline}', [TimelineController::class, 'update'])->name('content.timeline.update');
+            Route::delete('content/timeline/{timeline}', [TimelineController::class, 'destroy'])->name('content.timeline.destroy');
+        });
 
         Route::middleware('feature:trivia')->group(function (): void {
             Route::get('content/trivia', [TriviaController::class, 'index'])->name('content.trivia.index');
