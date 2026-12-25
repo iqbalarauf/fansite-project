@@ -1,5 +1,6 @@
 @php
     use App\Support\HeaderMenu;
+    use App\Support\LinkUrl;
     use App\Support\SettingBag;
 
     $__app = SettingBag::app();
@@ -9,6 +10,14 @@
     $__sidebarName = $__app['sidebar_name'] ?? config('app.name', 'Laravel');
     $__appLogo = $__app['app_logo'] ?? null;
     $__hideAppName = filter_var($__app['header_hide_app_name'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+    $__headerButtonEnabled = filter_var($__app['header_button_enabled'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+    $__headerButtonLabel = trim((string) ($__app['header_button_label'] ?? ''));
+    $__headerButtonUrl = trim((string) ($__app['header_button_url'] ?? ''));
+    $__headerButtonVisible = $__headerButtonEnabled
+        && $__headerButtonLabel !== ''
+        && $__headerButtonUrl !== ''
+        && LinkUrl::isValid($__headerButtonUrl);
+    $__headerButtonExternal = $__headerButtonVisible && LinkUrl::isExternal($__headerButtonUrl);
 
     $__instagramUrl = $__about['instagram_url'] ?? $__about['idol_social_media_instagram'] ?? null;
     $__twitterUrl = $__about['twitter_url'] ?? $__about['idol_social_media_twitter'] ?? null;
@@ -154,6 +163,17 @@
                         <path d="M17.293 13.293A8 8 0 0 1 6.707 2.707a8 8 0 1 0 10.586 10.586Z"/>
                     </svg>
                 </button>
+
+                @if ($__headerButtonVisible)
+                    <a
+                        href="{{ $__headerButtonUrl }}"
+                        data-header-button
+                        @if ($__headerButtonExternal) target="_blank" rel="noopener" @endif
+                        class="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+                    >
+                        {{ $__headerButtonLabel }}
+                    </a>
+                @endif
             </div>
 
             {{-- Hamburger (mobile) --}}
@@ -234,7 +254,7 @@
                 <a href="{{ route('schedule.index') }}" class="rounded-xl px-4 py-3 transition {{ $__navItem($__active === 'schedule') }}">Schedule</a>
             @endif
 
-            <div class="mt-3 flex items-center justify-start gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <div class="mt-3 flex flex-wrap items-center justify-start gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
                 <x-social-media-icons :instagram="$__instagramUrl" :twitter="$__twitterUrl" :tiktok="$__tiktokUrl" />
 
                 <button type="button" onclick="window.toggleTheme()" aria-label="Ganti mode terang/gelap"
@@ -249,6 +269,17 @@
                         <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
                     </svg>
                 </button>
+
+                @if ($__headerButtonVisible)
+                    <a
+                        href="{{ $__headerButtonUrl }}"
+                        data-header-button
+                        @if ($__headerButtonExternal) target="_blank" rel="noopener" @endif
+                        class="ms-auto inline-flex items-center justify-center whitespace-nowrap rounded-full bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-500"
+                    >
+                        {{ $__headerButtonLabel }}
+                    </a>
+                @endif
             </div>
         </nav>
     </div>

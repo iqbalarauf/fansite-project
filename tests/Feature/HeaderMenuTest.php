@@ -366,6 +366,67 @@ class HeaderMenuTest extends TestCase
         $this->assertDatabaseMissing('menu_items', ['label' => 'Data Link']);
     }
 
+    public function test_header_button_is_hidden_by_default(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('data-header-button', false);
+    }
+
+    public function test_super_admin_can_configure_and_display_header_button(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::header-menu.index')
+            ->assertSet('headerButtonEnabled', false)
+            ->set('headerButtonEnabled', true)
+            ->set('headerButtonLabel', 'Live Streaming')
+            ->set('headerButtonUrl', 'https://example.test/live')
+            ->call('saveHeaderButton')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('app_settings', ['key' => 'header_button_enabled', 'value' => 'true']);
+        $this->assertDatabaseHas('app_settings', ['key' => 'header_button_label', 'value' => 'Live Streaming']);
+        $this->assertDatabaseHas('app_settings', ['key' => 'header_button_url', 'value' => 'https://example.test/live']);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('data-header-button', false)
+            ->assertSee('Live Streaming')
+            ->assertSee('https://example.test/live', false)
+            ->assertSee('target="_blank"', false);
+
+        Livewire::test('pages::header-menu.index')
+            ->set('headerButtonEnabled', false)
+            ->call('saveHeaderButton')
+            ->assertHasNoErrors();
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('data-header-button', false);
+    }
+
+    public function test_header_button_requires_fields_and_valid_url_when_enabled(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test('pages::header-menu.index')
+            ->set('headerButtonEnabled', true)
+            ->set('headerButtonLabel', '')
+            ->set('headerButtonUrl', '')
+            ->call('saveHeaderButton')
+            ->assertHasErrors(['headerButtonLabel', 'headerButtonUrl']);
+
+        Livewire::test('pages::header-menu.index')
+            ->set('headerButtonEnabled', true)
+            ->set('headerButtonLabel', 'Bad Link')
+            ->set('headerButtonUrl', 'javascript:alert(1)')
+            ->call('saveHeaderButton')
+            ->assertHasErrors(['headerButtonUrl']);
+
+        $this->assertDatabaseMissing('app_settings', ['key' => 'header_button_enabled', 'value' => 'true']);
+    }
+
     private function enableCustomMode(): void
     {
         DB::table('app_settings')->updateOrInsert(

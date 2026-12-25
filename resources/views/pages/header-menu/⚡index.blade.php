@@ -35,11 +35,55 @@ new #[Title('Header Menu')] class extends Component
 
     public bool $showForm = false;
 
+    public bool $headerButtonEnabled = false;
+
+    public string $headerButtonLabel = '';
+
+    public string $headerButtonUrl = '';
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->isSuperAdmin(), 403);
 
-        $this->mode = (SettingBag::app()['header_menu_mode'] ?? 'default') === 'custom' ? 'custom' : 'default';
+        $settings = SettingBag::app();
+
+        $this->mode = ($settings['header_menu_mode'] ?? 'default') === 'custom' ? 'custom' : 'default';
+        $this->headerButtonEnabled = filter_var($settings['header_button_enabled'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+        $this->headerButtonLabel = (string) ($settings['header_button_label'] ?? '');
+        $this->headerButtonUrl = (string) ($settings['header_button_url'] ?? '');
+    }
+
+    public function saveHeaderButton(): void
+    {
+        $validated = $this->validate([
+            'headerButtonEnabled' => ['boolean'],
+            'headerButtonLabel' => [
+                Rule::requiredIf(fn (): bool => $this->headerButtonEnabled),
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'headerButtonUrl' => [
+                Rule::requiredIf(fn (): bool => $this->headerButtonEnabled),
+                'nullable',
+                'string',
+                'max:500',
+            ],
+        ]);
+
+        if ($this->headerButtonEnabled && ! LinkUrl::isValid($validated['headerButtonUrl'] ?? null)) {
+            $this->addError('headerButtonUrl', __('Masukkan URL http(s) atau path internal (/...).'));
+
+            return;
+        }
+
+        SettingsStore::setApp([
+            'header_button_enabled' => $this->headerButtonEnabled ? 'true' : 'false',
+            'header_button_label' => trim((string) ($validated['headerButtonLabel'] ?? '')),
+            'header_button_url' => trim((string) ($validated['headerButtonUrl'] ?? '')),
+        ]);
+
+        Flux::toast(variant: 'success', text: __('Tombol header berhasil disimpan.'));
     }
 
     public function saveMode(): void
@@ -465,6 +509,34 @@ new #[Title('Header Menu')] class extends Component
                             </div>
                         </form>
                     </div>
+                </div>
+
+                <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                    <p class="text-sm font-semibold text-zinc-700 dark:text-zinc-200">{{ __('Tombol Header') }}</p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ __('Tombol tambahan di sisi kanan ikon sosial media dan theme switch.') }}</p>
+
+                    <form wire:submit="saveHeaderButton" class="mt-4 space-y-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="text-sm font-medium text-zinc-700 dark:text-zinc-200">{{ __('Aktifkan tombol') }}</span>
+                            <flux:switch wire:model="headerButtonEnabled" :aria-label="__('Aktifkan tombol header')" />
+                        </div>
+
+                        <div>
+                            <flux:label for="header-button-label">{{ __('Label') }}</flux:label>
+                            <flux:input id="header-button-label" wire:model="headerButtonLabel" placeholder="Contoh: Live Streaming" class="mt-1" />
+                            @error('headerButtonLabel') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <flux:label for="header-button-url">{{ __('Link / URL') }}</flux:label>
+                            <flux:input id="header-button-url" wire:model="headerButtonUrl" placeholder="https://contoh.com atau /halaman" class="mt-1" />
+                            @error('headerButtonUrl') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="flex justify-end">
+                            <flux:button type="submit" variant="primary" size="sm">{{ __('Simpan Tombol') }}</flux:button>
+                        </div>
+                    </form>
                 </div>
 
                 <flux:button type="button" wire:click="create" variant="primary" icon="plus" class="w-full">
