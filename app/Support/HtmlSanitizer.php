@@ -10,7 +10,7 @@ use DOMNode;
  * Sanitizer HTML berbasis DOM (tanpa dependensi eksternal).
  *
  * - Profil `article`: untuk konten artikel (News/Blog) — tag rich-text editor.
- * - Profil `embed`: untuk blok "embed" page builder — iframe dengan host allowlist ketat.
+ * - Profil `embed`: untuk blok "embed" page builder — lebih longgar (iframe, style).
  *
  * Membuang <script>/event handler/protokol berbahaya dan tag di luar whitelist.
  */
@@ -196,19 +196,15 @@ final class HtmlSanitizer
 
             self::cleanAttributes($child, $tag, $allowedAttrs[$tag] ?? [], $isEmbed);
 
-            if ($tag === 'iframe') {
-                if (! self::isAllowedIframe($child->getAttribute('src'))) {
+            if ($tag === 'iframe' && ! $isEmbed) {
+                if (! self::isAllowedArticleIframe($child->getAttribute('src'))) {
                     $node->removeChild($child);
 
                     continue;
                 }
 
-                $child->setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups');
-
-                if (! $isEmbed) {
-                    // Cegah scrollbar internal iframe embed (termasuk konten lama sebelum atribut ini ditambahkan).
-                    $child->setAttribute('scrolling', 'no');
-                }
+                // Cegah scrollbar internal iframe embed (termasuk konten lama sebelum atribut ini ditambahkan).
+                $child->setAttribute('scrolling', 'no');
             }
         }
     }
@@ -227,6 +223,10 @@ final class HtmlSanitizer
 
             $name = strtolower($attribute->nodeName);
             $allowed = in_array($name, self::GLOBAL_ATTRS, true) || in_array($name, $allowedAttrs, true);
+
+            if ($isEmbed && (str_starts_with($name, 'data-') || $name === 'style')) {
+                $allowed = true;
+            }
 
             // Statistic cards pada konten artikel memakai data-stat-* (whitelist ketat).
             if (! $isEmbed && in_array($name, self::ARTICLE_STAT_ATTRS, true)) {
@@ -283,7 +283,7 @@ final class HtmlSanitizer
             && ! str_starts_with($normalized, 'data:');
     }
 
-    private static function isAllowedIframe(string $url): bool
+    private static function isAllowedArticleIframe(string $url): bool
     {
         $parts = parse_url(trim($url));
 
