@@ -49,6 +49,16 @@ class AppSettingsSeeder extends Seeder
             'gallery_mode' => 'photos',
             'welcome_feed_source' => 'news',
             'header_menu_mode' => 'default',
+            'hashtag_guide_welcome_enabled' => 'false',
+            'hashtag_guide_about_enabled' => 'false',
+            'hashtag_guide_items' => null,
+            'popup_information_enabled' => 'false',
+            'popup_information_image' => null,
+            'popup_information_title' => null,
+            'popup_information_description' => null,
+            'popup_information_button_enabled' => 'false',
+            'popup_information_button_label' => null,
+            'popup_information_button_url' => null,
         ];
 
         $rows = collect($settings)

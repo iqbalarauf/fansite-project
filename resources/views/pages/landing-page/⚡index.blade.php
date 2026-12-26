@@ -4,6 +4,7 @@ use App\Models\CustomPage;
 use App\Support\HeroLink;
 use App\Support\ImageOptimizer;
 use App\Support\LinkUrl;
+use App\Support\SettingBag;
 use App\Support\SettingsStore;
 use App\Support\YoutubeEmbed;
 use Flux\Flux;
@@ -67,6 +68,15 @@ new #[Title('Landing Page')] class extends Component
 
     public string $homepageTabTitle = '';
 
+    public bool $hashtagGuideWelcomeEnabled = false;
+
+    public bool $hashtagGuideAboutEnabled = false;
+
+    /**
+     * @var array<int, array{name: string, description: string}>
+     */
+    public array $hashtagGuideItems = [];
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->isSuperAdmin(), 403);
@@ -110,11 +120,23 @@ new #[Title('Landing Page')] class extends Component
 
         $this->merchandiseShopUrl = (string) ($settings['merchandise_shop_url'] ?? '');
         $this->homepageTabTitle = (string) ($settings['homepage_tab_title'] ?? '');
+        $this->hashtagGuideWelcomeEnabled = filter_var($settings['hashtag_guide_welcome_enabled'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+        $this->hashtagGuideAboutEnabled = filter_var($settings['hashtag_guide_about_enabled'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+        $this->hashtagGuideItems = SettingBag::hashtagGuideItems($settings);
     }
 
     public function save(): void
     {
         abort_unless(auth()->user()?->isSuperAdmin(), 403);
+
+        $this->hashtagGuideItems = collect($this->hashtagGuideItems)
+            ->map(fn ($item): array => [
+                'name' => trim((string) ($item['name'] ?? '')),
+                'description' => trim((string) ($item['description'] ?? '')),
+            ])
+            ->filter(fn (array $item): bool => $item['name'] !== '' || $item['description'] !== '')
+            ->values()
+            ->all();
 
         $this->validate([
             'titleText' => ['required', 'string', 'max:120'],
@@ -141,6 +163,17 @@ new #[Title('Landing Page')] class extends Component
             'youtubeDisplayMode' => ['required', 'in:cards,embed'],
             'merchandiseShopUrl' => ['nullable', 'url', 'max:500'],
             'homepageTabTitle' => ['nullable', 'string', 'max:255'],
+            'hashtagGuideWelcomeEnabled' => ['boolean'],
+            'hashtagGuideAboutEnabled' => ['boolean'],
+            'hashtagGuideItems' => ['array', 'max:20'],
+            'hashtagGuideItems.*.name' => ['required', 'string', 'max:100'],
+            'hashtagGuideItems.*.description' => ['required', 'string', 'max:500'],
+        ], [
+            'hashtagGuideItems.max' => 'Maksimal 20 hashtag.',
+            'hashtagGuideItems.*.name.required' => 'Nama hashtag wajib diisi.',
+            'hashtagGuideItems.*.name.max' => 'Nama hashtag maksimal 100 karakter.',
+            'hashtagGuideItems.*.description.required' => 'Penjelasan hashtag wajib diisi.',
+            'hashtagGuideItems.*.description.max' => 'Penjelasan hashtag maksimal 500 karakter.',
         ]);
 
         $invalidHeroButtonUrl = false;
@@ -193,6 +226,9 @@ new #[Title('Landing Page')] class extends Component
             'youtube_display_mode' => $this->youtubeDisplayMode,
             'merchandise_shop_url' => $this->merchandiseShopUrl,
             'homepage_tab_title' => $this->homepageTabTitle,
+            'hashtag_guide_welcome_enabled' => $this->hashtagGuideWelcomeEnabled ? 'true' : 'false',
+            'hashtag_guide_about_enabled' => $this->hashtagGuideAboutEnabled ? 'true' : 'false',
+            'hashtag_guide_items' => (string) json_encode($this->hashtagGuideItems, JSON_UNESCAPED_UNICODE),
         ]);
 
         $this->titleColor = strtoupper($this->titleColor);
@@ -200,6 +236,29 @@ new #[Title('Landing Page')] class extends Component
         $this->name2Color = strtoupper($this->name2Color);
 
         Flux::toast(variant: 'success', text: __('Landing Page settings updated.'));
+    }
+
+    public function addHashtagGuideItem(): void
+    {
+        abort_unless(auth()->user()?->isSuperAdmin(), 403);
+
+        if (count($this->hashtagGuideItems) >= 20) {
+            return;
+        }
+
+        $this->hashtagGuideItems[] = ['name' => '', 'description' => ''];
+    }
+
+    public function removeHashtagGuideItem(int $index): void
+    {
+        abort_unless(auth()->user()?->isSuperAdmin(), 403);
+
+        if (! isset($this->hashtagGuideItems[$index])) {
+            return;
+        }
+
+        unset($this->hashtagGuideItems[$index]);
+        $this->hashtagGuideItems = array_values($this->hashtagGuideItems);
     }
 
     public function heroImagePreviewUrl(): ?string
@@ -546,6 +605,70 @@ new #[Title('Landing Page')] class extends Component
 
                     <flux:input wire:model="merchandiseShopUrl" :label="__('Link Belanja (Global)')" type="url" placeholder="https://shopee.co.id/..." />
                     @error('merchandiseShopUrl') <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="space-y-4 rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
+                    <div>
+                        <flux:heading size="sm">{{ __('Hashtag Guide') }}</flux:heading>
+                        <flux:text class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Panduan hashtag untuk menjaga dukungan tetap rapi dan hangat di setiap momen Oniel.') }}</flux:text>
+                    </div>
+
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div class="flex items-center justify-between gap-3 rounded-lg border border-dashed border-zinc-300 p-4 dark:border-zinc-600">
+                            <div class="min-w-0">
+                                <p class="text-sm font-medium text-zinc-700 dark:text-zinc-200">{{ __('Tampilkan di Landing Page') }}</p>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Tampil pada halaman beranda (welcome).') }}</p>
+                            </div>
+                            <flux:switch wire:model="hashtagGuideWelcomeEnabled" :aria-label="__('Tampilkan Hashtag Guide di Landing Page')" class="shrink-0" />
+                        </div>
+
+                        <div class="flex items-center justify-between gap-3 rounded-lg border border-dashed border-zinc-300 p-4 dark:border-zinc-600">
+                            <div class="min-w-0">
+                                <p class="text-sm font-medium text-zinc-700 dark:text-zinc-200">{{ __('Tampilkan di About Idol') }}</p>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Tampil pada halaman profil oshimen.') }}</p>
+                            </div>
+                            <flux:switch wire:model="hashtagGuideAboutEnabled" :aria-label="__('Tampilkan Hashtag Guide di About Idol')" class="shrink-0" />
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <p class="text-sm font-medium text-zinc-700 dark:text-zinc-200">{{ __('Daftar Hashtag') }}</p>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Isi nama hashtag dan penjelasannya. Maksimal 20 hashtag.') }}</p>
+                            </div>
+                            <flux:button type="button" wire:click="addHashtagGuideItem" variant="primary" icon="plus" size="sm">{{ __('Tambah Hashtag') }}</flux:button>
+                        </div>
+
+                        @error('hashtagGuideItems')
+                            <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+
+                        @forelse ($hashtagGuideItems as $index => $item)
+                            <div wire:key="hashtag-guide-item-{{ $index }}" class="space-y-3 rounded-lg border border-dashed border-zinc-300 p-4 dark:border-zinc-600">
+                                <div class="flex items-center justify-between gap-3">
+                                    <p class="text-sm font-semibold text-zinc-700 dark:text-zinc-200">{{ __('Hashtag :n', ['n' => $index + 1]) }}</p>
+                                    <flux:button type="button" wire:click="removeHashtagGuideItem({{ $index }})" variant="ghost" size="sm" icon="trash">{{ __('Hapus') }}</flux:button>
+                                </div>
+
+                                <div>
+                                    <flux:input wire:model="hashtagGuideItems.{{ $index }}.name" :label="__('Nama Hashtag')" type="text" placeholder="#OnielJKT48" maxlength="100" />
+                                    @error("hashtagGuideItems.{$index}.name")
+                                        <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div>
+                                    <flux:textarea wire:model="hashtagGuideItems.{{ $index }}.description" :label="__('Penjelasan')" rows="3" placeholder="Gunakan hashtag ini saat ..." maxlength="500" />
+                                    @error("hashtagGuideItems.{$index}.description")
+                                        <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            </div>
+                        @empty
+                            <p class="rounded-lg border border-dashed border-zinc-300 p-4 text-sm text-zinc-500 dark:border-zinc-600 dark:text-zinc-400">{{ __('Belum ada hashtag. Klik "Tambah Hashtag" untuk mulai mengisi.') }}</p>
+                        @endforelse
+                    </div>
                 </div>
 
                 <div class="flex items-center justify-end">

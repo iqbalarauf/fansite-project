@@ -39,7 +39,9 @@ class RichTextEditorTest extends TestCase
         // Gambar diunggah lewat input berkas (bukan prompt link).
         $this->assertStringContainsString('data-rich-text-image-input', $html);
         $this->assertStringContainsString('data-image-upload-url=', $html);
+        $this->assertStringContainsString('data-image-import-url=', $html);
         $this->assertStringContainsString('content/editor/image', $html);
+        $this->assertStringContainsString('content/editor/image/remote', $html);
     }
 
     public function test_embed_dialog_is_available_without_statistics(): void

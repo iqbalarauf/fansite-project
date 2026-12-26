@@ -47,6 +47,7 @@
 <div
     data-rich-text
     data-image-upload-url="{{ route('content.editor.image') }}"
+    data-image-import-url="{{ route('content.editor.image.remote') }}"
     data-csrf-token="{{ csrf_token() }}"
     @if ($statistics)
         data-statistic-upload-url="{{ route('content.editor.statistic') }}"

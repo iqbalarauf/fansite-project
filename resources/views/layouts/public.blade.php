@@ -14,6 +14,8 @@
 
         @include('partials.media-lightbox')
 
+        @include('partials.popup-information')
+
         <x-alert-modal />
     </body>
 </html>

@@ -122,6 +122,12 @@
         </div>
     </section>
 
+    @if (($hashtagGuideEnabled ?? false) && count($hashtagGuideItems ?? []) > 0)
+        <section class="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+            <x-hashtag-guide :items="$hashtagGuideItems" />
+        </section>
+    @endif
+
     {{-- Kabesha --}}
     @php
         $kabeshaSlides = array_values(array_filter($kabeshaItems, fn (array $item): bool => filled($item['photo'])));

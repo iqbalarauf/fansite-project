@@ -267,6 +267,12 @@
 
         </div>
 
+        @if ($hashtagGuideEnabled && count($hashtagGuideItems) > 0)
+            <div class="mt-8">
+                <x-hashtag-guide :items="$hashtagGuideItems" />
+            </div>
+        @endif
+
         @if ($galleryPhotos->isNotEmpty())
         <section class="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
             <div class="flex items-end justify-between gap-4">

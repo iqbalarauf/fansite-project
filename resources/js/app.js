@@ -783,6 +783,225 @@ function initEmbedDialog(root, editor) {
     return { open };
 }
 
+async function editorResponseError(response, fallback) {
+    try {
+        const data = await response.json();
+        const firstError = data && data.errors ? Object.values(data.errors).flat()[0] : null;
+
+        if (typeof firstError === 'string' && firstError !== '') {
+            return firstError;
+        }
+
+        if (data && typeof data.message === 'string' && data.message !== '') {
+            return data.message;
+        }
+    } catch (error) {
+        // Abaikan respons non-JSON.
+    }
+
+    return fallback;
+}
+
+async function uploadEditorImageFile(file, uploadUrl, csrfToken) {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const response = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': csrfToken,
+            'Accept': 'application/json',
+        },
+        body: formData,
+    });
+
+    if (!response.ok) {
+        throw new Error(await editorResponseError(response, 'Gagal mengunggah gambar. Pastikan berkas berupa gambar (maks. 5MB).'));
+    }
+
+    const data = await response.json();
+
+    if (!data || typeof data.url !== 'string' || data.url === '') {
+        throw new Error('Respons unggah gambar tidak valid.');
+    }
+
+    return data.url;
+}
+
+async function importEditorImageFromUrl(imageUrl, importUrl, csrfToken) {
+    const response = await fetch(importUrl, {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': csrfToken,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+        },
+        body: JSON.stringify({ image_url: imageUrl }),
+    });
+
+    if (!response.ok) {
+        throw new Error(await editorResponseError(response, 'Gagal mengimpor gambar dari URL.'));
+    }
+
+    const data = await response.json();
+
+    if (!data || typeof data.url !== 'string' || data.url === '') {
+        throw new Error('Respons impor gambar tidak valid.');
+    }
+
+    return data.url;
+}
+
+function sameOriginStorageUrl(rawUrl) {
+    try {
+        const url = new URL(rawUrl, window.location.href);
+
+        if (url.origin === window.location.origin && url.pathname.startsWith('/storage/')) {
+            return url.pathname + url.search + url.hash;
+        }
+    } catch (error) {
+        return null;
+    }
+
+    return null;
+}
+
+async function imageFileFromSourceUrl(sourceUrl) {
+    const response = await fetch(sourceUrl);
+
+    if (!response.ok) {
+        throw new Error('Gagal membaca gambar dari clipboard.');
+    }
+
+    const blob = await response.blob();
+
+    if (!blob.type.startsWith('image/')) {
+        throw new Error('Konten clipboard bukan gambar.');
+    }
+
+    const extension = (blob.type.split('/')[1] || 'png').split('+')[0];
+
+    return new File([blob], `pasted-image.${extension}`, { type: blob.type });
+}
+
+async function importPastedHtmlImages(html, editor, uploadUrl, importUrl, csrfToken) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const images = Array.from(doc.body.querySelectorAll('img'));
+
+    if (images.length === 0) {
+        return false;
+    }
+
+    let firstError = null;
+
+    for (const image of images) {
+        const source = (image.getAttribute('src') || '').trim();
+
+        try {
+            if (source === '') {
+                throw new Error('Gambar yang ditempel tidak memiliki sumber.');
+            }
+
+            const localUrl = sameOriginStorageUrl(source);
+
+            if (localUrl) {
+                image.setAttribute('src', localUrl);
+            } else if (source.startsWith('data:image/') || source.startsWith('blob:')) {
+                const file = await imageFileFromSourceUrl(source);
+                const uploadedUrl = await uploadEditorImageFile(file, uploadUrl, csrfToken);
+                image.setAttribute('src', uploadedUrl);
+            } else {
+                const absoluteUrl = new URL(source, window.location.href).href;
+                const importedUrl = await importEditorImageFromUrl(absoluteUrl, importUrl, csrfToken);
+                image.setAttribute('src', importedUrl);
+            }
+
+            image.removeAttribute('srcset');
+            image.removeAttribute('crossorigin');
+            image.removeAttribute('referrerpolicy');
+        } catch (error) {
+            if (!firstError) {
+                firstError = error instanceof Error ? error : new Error('Gagal mengimpor gambar.');
+            }
+
+            image.remove();
+        }
+    }
+
+    const cleanedHtml = doc.body.innerHTML.trim();
+
+    if (cleanedHtml !== '') {
+        editor.chain().focus().insertContent(cleanedHtml).run();
+    }
+
+    if (firstError) {
+        window.appAlert(firstError.message, { variant: 'error', title: 'Gagal Mengunggah Gambar' });
+    }
+
+    return true;
+}
+
+function handleRichTextPaste(event, editor, uploadUrl, importUrl, csrfToken) {
+    const clipboard = event.clipboardData;
+
+    if (!clipboard || !uploadUrl) {
+        return false;
+    }
+
+    const files = [];
+
+    if (clipboard.items && clipboard.items.length > 0) {
+        for (const item of clipboard.items) {
+            if (item.kind === 'file' && item.type.startsWith('image/')) {
+                const file = item.getAsFile();
+
+                if (file) {
+                    files.push(file);
+                }
+            }
+        }
+    }
+
+    if (files.length === 0 && clipboard.files) {
+        for (const file of clipboard.files) {
+            if (file.type.startsWith('image/')) {
+                files.push(file);
+            }
+        }
+    }
+
+    if (files.length > 0) {
+        event.preventDefault();
+
+        (async () => {
+            for (const file of files) {
+                try {
+                    const url = await uploadEditorImageFile(file, uploadUrl, csrfToken);
+                    editor.chain().focus().setImage({ src: url }).run();
+                } catch (error) {
+                    window.appAlert(error instanceof Error ? error.message : 'Gagal mengunggah gambar.', {
+                        variant: 'error',
+                        title: 'Gagal Mengunggah Gambar',
+                    });
+                }
+            }
+        })();
+
+        return true;
+    }
+
+    const html = clipboard.getData('text/html');
+
+    if (!html || !/<img\b/i.test(html) || !importUrl) {
+        return false;
+    }
+
+    event.preventDefault();
+    void importPastedHtmlImages(html, editor, uploadUrl, importUrl, csrfToken);
+
+    return true;
+}
+
 function initRichText(root) {
     if (root.dataset.richTextReady === 'true') {
         return;
@@ -796,7 +1015,13 @@ function initRichText(root) {
 
     root.dataset.richTextReady = 'true';
 
-    const editor = new Editor({
+    const imageUploadUrl = root.dataset.imageUploadUrl || '';
+    const imageImportUrl = root.dataset.imageImportUrl || '';
+    const csrfToken = root.dataset.csrfToken || '';
+
+    let editor = null;
+
+    editor = new Editor({
         element: canvas,
         extensions: [
             StarterKit.configure({
@@ -813,6 +1038,15 @@ function initRichText(root) {
             }),
         ],
         content: input.value || '',
+        editorProps: {
+            handlePaste: (_view, event) => handleRichTextPaste(
+                event,
+                editor,
+                imageUploadUrl,
+                imageImportUrl,
+                csrfToken,
+            ),
+        },
         onUpdate: ({ editor }) => {
             input.value = editor.getHTML();
         },
@@ -826,8 +1060,6 @@ function initRichText(root) {
 
     const embedDialog = initEmbedDialog(root, editor);
     const imageInput = root.querySelector('[data-rich-text-image-input]');
-    const imageUploadUrl = root.dataset.imageUploadUrl;
-    const csrfToken = root.dataset.csrfToken || '';
 
     if (imageInput && imageUploadUrl) {
         imageInput.addEventListener('change', async () => {
@@ -838,29 +1070,13 @@ function initRichText(root) {
             }
 
             try {
-                const formData = new FormData();
-                formData.append('image', file);
-
-                const response = await fetch(imageUploadUrl, {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': csrfToken,
-                        'Accept': 'application/json',
-                    },
-                    body: formData,
-                });
-
-                if (!response.ok) {
-                    throw new Error('Upload gagal');
-                }
-
-                const data = await response.json();
-
-                if (data.url) {
-                    editor.chain().focus().setImage({ src: data.url }).run();
-                }
+                const url = await uploadEditorImageFile(file, imageUploadUrl, csrfToken);
+                editor.chain().focus().setImage({ src: url }).run();
             } catch (error) {
-                window.appAlert('Gagal mengunggah gambar. Pastikan berkas berupa gambar (maks. 5MB).', { variant: 'error', title: 'Unggah Gagal' });
+                window.appAlert(error instanceof Error ? error.message : 'Gagal mengunggah gambar. Pastikan berkas berupa gambar (maks. 5MB).', {
+                    variant: 'error',
+                    title: 'Unggah Gagal',
+                });
             } finally {
                 imageInput.value = '';
             }
@@ -952,6 +1168,68 @@ function initDonorSegmentFilter() {
     updateDonorList();
 }
 
+function initPopupInformation() {
+    const popup = document.querySelector('[data-popup-information]');
+
+    if (!popup || popup.dataset.popupReady === 'true') {
+        return;
+    }
+
+    popup.dataset.popupReady = 'true';
+
+    const storageKey = popup.dataset.popupStorageKey || 'fansite-popup-information-seen';
+    let alreadySeen = false;
+
+    try {
+        alreadySeen = window.localStorage.getItem(storageKey) === 'true';
+    } catch (error) {
+        alreadySeen = false;
+    }
+
+    if (alreadySeen) {
+        popup.remove();
+
+        return;
+    }
+
+    const onKeydown = (event) => {
+        if (event.key === 'Escape') {
+            close();
+        }
+    };
+
+    const close = () => {
+        try {
+            window.localStorage.setItem(storageKey, 'true');
+        } catch (error) {
+            // Abaikan bila localStorage tidak tersedia.
+        }
+
+        popup.classList.add('hidden');
+        popup.setAttribute('hidden', '');
+        popup.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('overflow-hidden');
+        document.removeEventListener('keydown', onKeydown);
+    };
+
+    popup.querySelectorAll('[data-popup-information-close], [data-popup-information-backdrop], [data-popup-information-button]').forEach((element) => {
+        element.addEventListener('click', close);
+    });
+
+    document.addEventListener('keydown', onKeydown);
+
+    popup.removeAttribute('hidden');
+    popup.classList.remove('hidden');
+    popup.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('overflow-hidden');
+
+    const closeButton = popup.querySelector('[data-popup-information-close]');
+
+    if (closeButton) {
+        closeButton.focus({ preventScroll: true });
+    }
+}
+
 initTwitterEmbedResize();
 
 document.addEventListener('DOMContentLoaded', initAllRichText);
@@ -960,6 +1238,8 @@ document.addEventListener('DOMContentLoaded', initDonorSegmentFilter);
 document.addEventListener('livewire:navigated', initDonorSegmentFilter);
 document.addEventListener('DOMContentLoaded', initTwitterEmbedResize);
 document.addEventListener('livewire:navigated', initTwitterEmbedResize);
+document.addEventListener('DOMContentLoaded', initPopupInformation);
+document.addEventListener('livewire:navigated', initPopupInformation);
 
 window.initRichText = initAllRichText;
 

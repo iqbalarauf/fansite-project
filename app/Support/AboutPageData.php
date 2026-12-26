@@ -32,6 +32,8 @@ final class AboutPageData
             'idolAchievements' => TextLines::parse($about['idol_achievements'] ?? ''),
             'idolDiscography' => TextLines::parse($about['idol_discography'] ?? ''),
             'idolJikoshoukai' => (string) ($about['idol_jikoshoukai'] ?? ''),
+            'hashtagGuideEnabled' => SettingBag::bool('hashtag_guide_about_enabled', false),
+            'hashtagGuideItems' => SettingBag::hashtagGuideItems(),
             'kabeshaEnabled' => $kabeshaEnabled,
             'kabeshaDefaultTitle' => $kabeshaDefaultTitle,
             'kabeshaItems' => $kabeshaItems,

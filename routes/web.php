@@ -165,6 +165,7 @@ Route::middleware(['auth', 'block-view-only-writes'])->group(function () {
 
     Route::middleware('role:super_admin,view_only,content_creator')->group(function () {
         Route::post('content/editor/image', EditorImageController::class)->name('content.editor.image');
+        Route::post('content/editor/image/remote', [EditorImageController::class, 'importRemote'])->name('content.editor.image.remote');
         Route::post('content/editor/statistic', EditorStatisticController::class)->name('content.editor.statistic');
 
         Route::prefix('content/blog')->name('content.blog.')->middleware('feature:blog')->group(function (): void {

@@ -96,6 +96,8 @@ final class WelcomePageData
             'feedEnabled' => $feedEnabled,
             'feed' => $feedEnabled ? $this->feed($feedSource) : ['label' => '', 'heading' => '', 'indexRoute' => '#', 'items' => []],
             'galleryPhotos' => $this->galleryPhotos(),
+            'hashtagGuideEnabled' => filter_var($app['hashtag_guide_welcome_enabled'] ?? 'false', FILTER_VALIDATE_BOOLEAN),
+            'hashtagGuideItems' => SettingBag::hashtagGuideItems($app),
             'showroomLive' => $liveStatus['showroom']['live'],
             'idnLive' => $liveStatus['idn']['live'],
             'showroomStreamUrl' => $liveStatus['showroom']['url'],

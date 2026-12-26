@@ -13,6 +13,7 @@ Route::middleware(['auth', 'block-view-only'])->group(function () {
         Route::livewire('landing-page', 'pages::landing-page.index')->name('landing-page.edit');
         Route::livewire('features', 'pages::features.index')->name('features.edit');
         Route::livewire('header-menu', 'pages::header-menu.index')->name('header-menu.edit');
+        Route::livewire('popup-information', 'pages::popup-information.index')->name('popup-information.edit');
         Route::livewire('settings/photobooth', 'pages::photobooth.manage')->middleware('feature:photobooth')->name('photobooth.edit');
     });
 

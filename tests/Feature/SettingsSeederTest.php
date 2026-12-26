@@ -26,6 +26,14 @@ class SettingsSeederTest extends TestCase
         $this->assertSame('default', $settings['header_menu_mode']);
         $this->assertSame('true', $settings['hero_button_1_enabled']);
         $this->assertSame('#schedule', $settings['hero_button_2_link_value']);
+        $this->assertSame('false', $settings['hashtag_guide_welcome_enabled']);
+        $this->assertSame('false', $settings['hashtag_guide_about_enabled']);
+        $this->assertNull($settings['hashtag_guide_items']);
+        $this->assertSame('false', $settings['popup_information_enabled']);
+        $this->assertSame('false', $settings['popup_information_button_enabled']);
+        $this->assertNull($settings['popup_information_image']);
+        $this->assertNull($settings['popup_information_title']);
+        $this->assertNull($settings['popup_information_button_url']);
 
         $this->assertNull($settings['app_logo']);
         $this->assertNull($settings['hero_image']);

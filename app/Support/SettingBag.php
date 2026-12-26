@@ -137,6 +137,87 @@ final class SettingBag
     }
 
     /**
+     * Konfigurasi pop-up informasi untuk kunjungan pertama pengunjung publik.
+     *
+     * @return array{
+     *     enabled: bool,
+     *     image: string|null,
+     *     title: string,
+     *     description: string,
+     *     button: array{label: string, url: string, external: bool}|null
+     * }
+     */
+    public static function popupInformation(): array
+    {
+        $app = self::app();
+
+        $image = trim((string) ($app['popup_information_image'] ?? ''));
+
+        if ($image === '') {
+            $image = null;
+        }
+
+        $title = trim((string) ($app['popup_information_title'] ?? ''));
+        $description = trim((string) ($app['popup_information_description'] ?? ''));
+        $buttonEnabled = filter_var($app['popup_information_button_enabled'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+        $buttonLabel = trim((string) ($app['popup_information_button_label'] ?? ''));
+        $buttonUrl = trim((string) ($app['popup_information_button_url'] ?? ''));
+        $button = null;
+
+        if ($buttonEnabled && $buttonLabel !== '' && LinkUrl::isValid($buttonUrl)) {
+            $button = [
+                'label' => $buttonLabel,
+                'url' => $buttonUrl,
+                'external' => LinkUrl::isExternal($buttonUrl),
+            ];
+        }
+
+        $enabled = filter_var($app['popup_information_enabled'] ?? 'false', FILTER_VALIDATE_BOOLEAN)
+            && ($title !== '' || $description !== '' || $image !== null || $button !== null);
+
+        return [
+            'enabled' => $enabled,
+            'image' => $image,
+            'title' => $title,
+            'description' => $description,
+            'button' => $button,
+        ];
+    }
+
+    /**
+     * Daftar hashtag (nama + penjelasan) untuk kartu Hashtag Guide.
+     *
+     * @param  array<string, mixed>|null  $app
+     * @return array<int, array{name: string, description: string}>
+     */
+    public static function hashtagGuideItems(?array $app = null): array
+    {
+        $app ??= self::app();
+        $decoded = json_decode((string) ($app['hashtag_guide_items'] ?? ''), true);
+
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        $items = array_map(static function (mixed $item): ?array {
+            if (! is_array($item)) {
+                return null;
+            }
+
+            $name = trim((string) ($item['name'] ?? ''));
+            $description = trim((string) ($item['description'] ?? ''));
+
+            if ($name === '' || $description === '') {
+                return null;
+            }
+
+            return ['name' => $name, 'description' => $description];
+        }, $decoded);
+
+        return array_slice(array_values(array_filter($items)), 0, 20);
+    }
+
+    /**
      * @param  array<string, mixed>  $about
      * @return array<int, array{photo: string|null, title: string, duration_from: string|null, duration_to: string|null}>
      */
