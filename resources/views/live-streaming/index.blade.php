@@ -539,5 +539,6 @@
                 button.disabled = false;
                 button.innerHTML = originalButtonContent;
             }
+        }
     </script>
 </x-layouts::app>
