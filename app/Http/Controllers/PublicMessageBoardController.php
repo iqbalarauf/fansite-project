@@ -13,11 +13,6 @@ class PublicMessageBoardController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->string('q')->toString());
-        $sort = (string) $request->string('sort')->toString();
-
-        if (! in_array($sort, ['newest', 'oldest', 'random'], true)) {
-            $sort = 'newest';
-        }
 
         $messages = MessageBoardMessage::query()
             ->when($search !== '', function ($query) use ($search): void {
@@ -25,20 +20,14 @@ class PublicMessageBoardController extends Controller
                     $nested->where('name', 'like', "%{$search}%")
                         ->orWhere('message', 'like', "%{$search}%");
                 });
-            });
-
-        if ($sort === 'random') {
-            $messages->inRandomOrder();
-        } else {
-            $messages->orderBy('id', $sort === 'oldest' ? 'asc' : 'desc');
-        }
-
-        $messages = $messages->paginate(24)->withQueryString();
+            })
+            ->inRandomOrder()
+            ->paginate(24)
+            ->withQueryString();
 
         return view('message-board.index', [
             'messages' => $messages,
             'search' => $search,
-            'sort' => $sort,
         ]);
     }
 

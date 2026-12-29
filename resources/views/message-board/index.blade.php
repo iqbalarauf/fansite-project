@@ -31,16 +31,6 @@
         }
 
         $search = (string) ($search ?? request('q', ''));
-        $sort = (string) ($sort ?? request('sort', 'newest'));
-        $sortOptions = [
-            'newest' => 'Terbaru',
-            'oldest' => 'Terlama',
-            'random' => 'Acak',
-        ];
-
-        if (! array_key_exists($sort, $sortOptions)) {
-            $sort = 'newest';
-        }
     @endphp
 
     {{-- Hero --}}
@@ -59,10 +49,6 @@
                 </svg>
                 Tulis Pesan Baru
             </button>
-            <a href="#papan-mading"
-               class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-2.5 text-xs font-extrabold uppercase tracking-widest text-indigo-600 transition hover:scale-[1.02] hover:border-indigo-200 hover:bg-indigo-50 dark:border-slate-700 dark:bg-slate-900 dark:text-indigo-400 dark:hover:border-indigo-800 dark:hover:bg-indigo-950/40">
-                Lihat Papan Pesan
-            </a>
         </div>
     </section>
 
@@ -126,9 +112,9 @@
         </div>
     </section>
 
-    {{-- Pencarian & urutan --}}
+    {{-- Pencarian --}}
     <section id="papan-pesan" class="mx-auto mt-10 max-w-6xl scroll-mt-24 px-4 sm:px-6 lg:px-8">
-        <form method="GET" action="{{ route('message-board.index') }}" class="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-slate-800 md:flex-row md:items-center md:justify-between">
+        <form method="GET" action="{{ route('message-board.index') }}" class="flex flex-wrap items-center gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
             <div class="relative min-w-0 flex-1">
                 <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4" aria-hidden="true">
@@ -148,83 +134,62 @@
                 >
             </div>
 
-            <div class="flex shrink-0 flex-wrap items-center gap-2">
-                <label for="mading-sort-select" class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Sort:</label>
-                <select
-                    id="mading-sort-select"
-                    name="sort"
-                    onchange="this.form.submit()"
-                    class="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 shadow-sm outline-hidden transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                >
-                    @foreach ($sortOptions as $value => $label)
-                        <option value="{{ $value }}" @selected($sort === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-
-                @if ($search !== '')
-                    <a href="{{ route('message-board.index', ['sort' => $sort]) }}"
-                       class="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-indigo-400">
-                        Reset
-                    </a>
-                @endif
-            </div>
+            @if ($search !== '')
+                <a href="{{ route('message-board.index') }}"
+                   class="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-indigo-400">
+                    Reset
+                </a>
+            @endif
         </form>
     </section>
 
     {{-- Corkboard / sticky notes --}}
     <section class="mx-auto mt-4 mb-10 max-w-6xl px-4 sm:px-6 lg:px-8">
         <div class="rounded-[2rem] border-[10px] border-amber-200/90 bg-gradient-to-br from-amber-100 via-orange-50 to-amber-200 p-3 shadow-2xl dark:border-slate-800 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 sm:p-4">
-            <div class="min-h-[500px] rounded-2xl bg-amber-50/80 p-4 dark:bg-slate-900/70 sm:p-6">
-                <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-[0.22em] text-indigo-600 dark:text-indigo-400">Papan Pesan</p>
-                        <h2 class="mt-1 text-2xl font-black text-slate-900 dark:text-white">Sticky Notes Penggemar</h2>
-                    </div>
-                    <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-500 shadow-sm dark:bg-slate-800 dark:text-slate-300">
-                        {{ $messages->total() }} pesan
-                    </span>
+            <div class="flex min-h-[420px] flex-col rounded-2xl bg-amber-50/80 p-4 dark:bg-slate-900/70 sm:p-6">
+                <div
+                    data-message-board-scroll
+                    class="message-board-scroll overscroll-contain px-2 py-2 sm:px-3 sm:py-3"
+                >
+                    @if ($messages->isEmpty())
+                        <div class="flex min-h-[320px] items-center justify-center rounded-2xl border border-dashed border-amber-300 bg-white/70 p-12 text-center dark:border-slate-700 dark:bg-slate-900/50">
+                            <div>
+                                <p class="text-base font-semibold text-slate-700 dark:text-slate-200">
+                                    {{ $search !== '' ? 'Tidak ada pesan yang cocok dengan pencarian.' : 'Papan masih kosong.' }}
+                                </p>
+                                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                                    {{ $search !== '' ? 'Coba kata kunci lain atau reset pencarian.' : 'Jadilah yang pertama mengirim sticky note!' }}
+                                </p>
+                            </div>
+                        </div>
+                    @else
+                        <div data-message-board-grid class="relative grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach ($messages as $message)
+                                @php
+                                    $noteStyle = $noteStyles[$message->color] ?? $noteStyles['yellow'];
+                                    $rotation = $rotations[$loop->index % count($rotations)];
+                                @endphp
+
+                                <article class="flex min-h-40 flex-col rounded-sm border {{ $noteStyle }} {{ $rotation }} p-4 text-slate-800 shadow-[0_12px_24px_-10px_rgba(15,23,42,0.35)] transition duration-300 hover:rotate-0 hover:scale-[1.02]">
+                                    <p class="whitespace-pre-line break-words text-sm font-medium leading-6">{{ $message->message }}</p>
+
+                                    <div class="mt-auto flex items-end justify-between gap-3 border-t border-slate-900/10 pt-4">
+                                        <p class="min-w-0 truncate text-xs font-black text-slate-700">— {{ $message->name }}</p>
+                                        <time class="shrink-0 text-[10px] font-semibold text-slate-600" datetime="{{ $message->created_at?->toIso8601String() }}">
+                                            {{ $message->created_at?->locale('id')->isoFormat('D MMM YYYY') }}
+                                        </time>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
 
-                @if ($messages->isEmpty())
-                    <div class="flex min-h-[360px] items-center justify-center rounded-2xl border border-dashed border-amber-300 bg-white/70 p-12 text-center dark:border-slate-700 dark:bg-slate-900/50">
-                        <div>
-                            <p class="text-base font-semibold text-slate-700 dark:text-slate-200">
-                                {{ $search !== '' ? 'Tidak ada pesan yang cocok dengan pencarian.' : 'Papan masih kosong.' }}
-                            </p>
-                            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                                {{ $search !== '' ? 'Coba kata kunci lain atau reset pencarian.' : 'Jadilah yang pertama mengirim sticky note!' }}
-                            </p>
-                        </div>
-                    </div>
-                @else
-                    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                        @foreach ($messages as $message)
-                            @php
-                                $noteStyle = $noteStyles[$message->color] ?? $noteStyles['yellow'];
-                                $rotation = $rotations[$loop->index % count($rotations)];
-                            @endphp
-
-                            <article class="flex min-h-40 flex-col rounded-sm border {{ $noteStyle }} {{ $rotation }} p-4 text-slate-800 shadow-[0_12px_24px_-10px_rgba(15,23,42,0.35)] transition duration-300 hover:rotate-0 hover:scale-[1.02]">
-                                <p class="whitespace-pre-line break-words text-sm font-medium leading-6">{{ $message->message }}</p>
-
-                                <div class="mt-auto flex items-end justify-between gap-3 border-t border-slate-900/10 pt-4">
-                                    <p class="min-w-0 truncate text-xs font-black text-slate-700">— {{ $message->name }}</p>
-                                    <time class="shrink-0 text-[10px] font-semibold text-slate-600" datetime="{{ $message->created_at?->toIso8601String() }}">
-                                        {{ $message->created_at?->locale('id')->isoFormat('D MMM YYYY') }}
-                                    </time>
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
-
-                    <div class="mt-8">{{ $messages->links() }}</div>
+                @if ($messages->isNotEmpty())
+                    <div class="mt-6">{{ $messages->links() }}</div>
                 @endif
             </div>
         </div>
-
-        <p class="mt-3 text-center text-[10px] italic leading-relaxed text-slate-500 dark:text-slate-400">
-            * Setiap sticky note berisi pesan dari penggemar. Gunakan bahasa yang sopan dan positif.
-        </p>
     </section>
 
     {{-- Modal Kirim Pesan --}}

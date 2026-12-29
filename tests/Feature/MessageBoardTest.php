@@ -32,9 +32,14 @@ class MessageBoardTest extends TestCase
             ->assertSee('Kami selalu mendukung.')
             ->assertSee('Tulis Sticky Note')
             ->assertDontSee('Bagikan Dukunganmu')
+            ->assertDontSee('Lihat Papan Pesan')
+            ->assertDontSee('name="sort"', false)
             ->assertSee('data-message-board-open', false)
             ->assertSee('data-message-board-modal', false)
             ->assertSee('data-message-board-search', false)
+            ->assertSee('data-message-board-scroll', false)
+            ->assertSee('data-message-board-grid', false)
+            ->assertSee('message-board-scroll', false)
             ->assertSee('name="name"', false)
             ->assertSee('name="message"', false)
             ->assertSee('name="color"', false)
@@ -169,7 +174,7 @@ class MessageBoardTest extends TestCase
             ->assertDontSee('Pesan untuk dihapus');
     }
 
-    public function test_public_message_board_can_search_and_sort_messages(): void
+    public function test_public_message_board_can_search_messages(): void
     {
         MessageBoardMessage::factory()->create([
             'name' => 'Alpha',
@@ -187,10 +192,6 @@ class MessageBoardTest extends TestCase
             ->assertOk()
             ->assertSee('Pesan kedua')
             ->assertDontSee('Pesan pertama');
-
-        $this->get(route('message-board.index', ['sort' => 'oldest']))
-            ->assertOk()
-            ->assertSeeInOrder(['Pesan pertama', 'Pesan kedua']);
     }
 
     public function test_non_super_admin_cannot_manage_message_board_messages(): void
