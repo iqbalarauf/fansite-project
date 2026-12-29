@@ -69,10 +69,10 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.5-2.9 8.2-7 10-4.1-1.8-7-5.5-7-10V6l7-3z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/>
                     </svg>
-                    Jaga Kenyamanan Papan Pesan ini
+                    Bangun Ruang Positif dan Sehat untuk Dukungan Terbaik
                 </h2>
                 <span class="shrink-0 rounded-full border border-indigo-200/70 bg-indigo-100/80 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-300">
-                    Panduan Papan Pesan
+                    Panduan Singkat
                 </span>
             </div>
 
@@ -94,7 +94,7 @@
                 <div class="flex items-start gap-3 rounded-xl border border-slate-100 bg-white/90 p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900/70">
                     <span class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-black text-white shadow-xs">3</span>
                     <p class="leading-relaxed">
-                        <strong class="mb-0.5 block text-slate-800 dark:text-slate-100">Sebarkan Semangat</strong>
+                        <strong class="mb-0.5 block text-slate-800 dark:text-slate-100">Sebarkan Energi Positif</strong>
                         Bagikan harapan, apresiasi tulus, dan ungkapan terima kasihmu.
                     </p>
                 </div>
@@ -106,7 +106,7 @@
                     <path stroke-linecap="round" d="M12 16v-4m0-4h.01"/>
                 </svg>
                 <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                    Setiap pesan yang dikirim akan langsung tampil di papan pesan. Admin berhak menghapus pesan yang dinilai melanggar aturan.
+                    Setiap pesan yang dikirim akan langsung tampil di papan pesan. Minty berhak menghapus pesan yang dinilai melanggar aturan.
                 </p>
             </div>
         </div>
@@ -175,9 +175,6 @@
 
                                     <div class="mt-auto flex items-end justify-between gap-3 border-t border-slate-900/10 pt-4">
                                         <p class="min-w-0 truncate text-xs font-black text-slate-700">— {{ $message->name }}</p>
-                                        <time class="shrink-0 text-[10px] font-semibold text-slate-600" datetime="{{ $message->created_at?->toIso8601String() }}">
-                                            {{ $message->created_at?->locale('id')->isoFormat('D MMM YYYY') }}
-                                        </time>
                                     </div>
                                 </article>
                             @endforeach
