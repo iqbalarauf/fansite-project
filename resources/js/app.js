@@ -1230,6 +1230,99 @@ function initPopupInformation() {
     }
 }
 
+function initMessageBoardSearch() {
+    const input = document.querySelector('[data-message-board-search]');
+
+    if (!input || input.dataset.messageBoardSearchReady === 'true') {
+        return;
+    }
+
+    const form = input.closest('form');
+
+    if (!form) {
+        return;
+    }
+
+    input.dataset.messageBoardSearchReady = 'true';
+
+    let timer = null;
+
+    const submit = () => {
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+
+            return;
+        }
+
+        form.submit();
+    };
+
+    input.addEventListener('input', (event) => {
+        if (event.isComposing) {
+            return;
+        }
+
+        window.clearTimeout(timer);
+        timer = window.setTimeout(submit, 450);
+    });
+
+    input.addEventListener('search', () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(submit, 150);
+    });
+}
+
+function initMessageBoardModal() {
+    const modal = document.querySelector('[data-message-board-modal]');
+
+    if (!modal || modal.dataset.messageBoardReady === 'true') {
+        return;
+    }
+
+    modal.dataset.messageBoardReady = 'true';
+
+    const open = () => {
+        modal.removeAttribute('hidden');
+        modal.classList.remove('hidden');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('overflow-hidden');
+
+        const focusTarget = modal.querySelector('input[name="name"]');
+
+        if (focusTarget) {
+            focusTarget.focus({ preventScroll: true });
+        }
+    };
+
+    const close = () => {
+        modal.classList.add('hidden');
+        modal.setAttribute('hidden', '');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('overflow-hidden');
+    };
+
+    document.querySelectorAll('[data-message-board-open]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            open();
+        });
+    });
+
+    modal.querySelectorAll('[data-message-board-close]').forEach((element) => {
+        element.addEventListener('click', close);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !modal.hidden) {
+            close();
+        }
+    });
+
+    if (modal.dataset.autoOpen === 'true') {
+        open();
+    }
+}
+
 initTwitterEmbedResize();
 
 document.addEventListener('DOMContentLoaded', initAllRichText);
@@ -1240,6 +1333,10 @@ document.addEventListener('DOMContentLoaded', initTwitterEmbedResize);
 document.addEventListener('livewire:navigated', initTwitterEmbedResize);
 document.addEventListener('DOMContentLoaded', initPopupInformation);
 document.addEventListener('livewire:navigated', initPopupInformation);
+document.addEventListener('DOMContentLoaded', initMessageBoardModal);
+document.addEventListener('livewire:navigated', initMessageBoardModal);
+document.addEventListener('DOMContentLoaded', initMessageBoardSearch);
+document.addEventListener('livewire:navigated', initMessageBoardSearch);
 
 window.initRichText = initAllRichText;
 

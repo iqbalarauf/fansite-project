@@ -8,6 +8,7 @@ use App\Http\Controllers\Content\CategoryController;
 use App\Http\Controllers\Content\EditorImageController;
 use App\Http\Controllers\Content\EditorStatisticController;
 use App\Http\Controllers\Content\GalleryController;
+use App\Http\Controllers\Content\MessageBoardController;
 use App\Http\Controllers\Content\PostController;
 use App\Http\Controllers\Content\TimelineController;
 use App\Http\Controllers\Content\TriviaController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\MerchandiseController;
 use App\Http\Controllers\PublicGalleryController;
 use App\Http\Controllers\PublicMagazineController;
 use App\Http\Controllers\PublicMerchandiseController;
+use App\Http\Controllers\PublicMessageBoardController;
 use App\Http\Controllers\PublicPhotoboothController;
 use App\Http\Controllers\PublicPostController;
 use App\Http\Controllers\PublicTimelineController;
@@ -55,6 +57,9 @@ Route::get('galeri', [PublicGalleryController::class, 'index'])->name('gallery.i
 Route::get('timeline', [PublicTimelineController::class, 'index'])->middleware('feature:timeline')->name('timeline.index');
 
 Route::get('trivia', [PublicTriviaController::class, 'index'])->middleware('feature:trivia')->name('trivia.index');
+
+Route::get('message-board', [PublicMessageBoardController::class, 'index'])->middleware(['feature:message_board', 'throttle:60,1'])->name('message-board.index');
+Route::post('message-board', [PublicMessageBoardController::class, 'store'])->middleware(['feature:message_board', 'throttle:message-board'])->name('message-board.store');
 
 Route::get('merchandise', [PublicMerchandiseController::class, 'index'])->middleware('feature:merchandise')->name('merchandise.index');
 Route::get('merchandise/{merchandiseProduct:slug}', [PublicMerchandiseController::class, 'show'])->middleware('feature:merchandise')->name('merchandise.show');
@@ -200,6 +205,11 @@ Route::middleware(['auth', 'block-view-only-writes'])->group(function () {
         Route::delete('users/{user}', [UserController::class, 'destroy'])->middleware('throttle:30,1')->name('users.destroy');
 
         Route::livewire('content/about', 'pages::about.manage')->name('about.edit');
+
+        Route::middleware('feature:message_board')->group(function (): void {
+            Route::get('content/message-board', [MessageBoardController::class, 'index'])->name('content.message-board.index');
+            Route::delete('content/message-board/{messageBoardMessage}', [MessageBoardController::class, 'destroy'])->name('content.message-board.destroy');
+        });
 
         // Merchandise (katalog produk)
         Route::prefix('merch/manage')->name('merchandise.admin.')->middleware('feature:merchandise')->group(function (): void {

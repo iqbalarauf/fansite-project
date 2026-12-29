@@ -43,6 +43,7 @@
     $__blogEnabled = SettingBag::featureEnabled('blog');
     $__magazineEnabled = SettingBag::featureEnabled('magazines');
     $__triviaEnabled = SettingBag::featureEnabled('trivia');
+    $__messageBoardEnabled = SettingBag::featureEnabled('message_board');
     $__photoboothEnabled = SettingBag::featureEnabled('photobooth');
     $__merchandiseEnabled = SettingBag::featureEnabled('merchandise');
     $__photoboothSlug = $__photoboothEnabled ? \App\Models\Photobooth::current()?->slug : null;
@@ -129,6 +130,11 @@
             @if ($__triviaEnabled)
                 <a href="{{ route('trivia.index') }}"
                    class="rounded-full px-4 py-2 transition {{ $__navItem($__active === 'trivia') }}">Trivia</a>
+            @endif
+
+            @if ($__messageBoardEnabled)
+                <a href="{{ route('message-board.index') }}"
+                   class="rounded-full px-4 py-2 transition {{ $__navItem($__active === 'message-board') }}">Message Board</a>
             @endif
 
             @if ($__photoboothEnabled && $__photoboothSlug)
@@ -240,6 +246,10 @@
 
                 @if ($__triviaEnabled)
                     <a href="{{ route('trivia.index') }}" class="rounded-xl px-4 py-3 transition {{ $__navItem($__active === 'trivia') }}">Trivia</a>
+                @endif
+
+                @if ($__messageBoardEnabled)
+                    <a href="{{ route('message-board.index') }}" class="rounded-xl px-4 py-3 transition {{ $__navItem($__active === 'message-board') }}">Message Board</a>
                 @endif
 
                 @if ($__photoboothEnabled && $__photoboothSlug)

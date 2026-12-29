@@ -41,6 +41,7 @@ class AppSettingsSeeder extends Seeder
             'blog_enabled' => 'true',
             'magazines_enabled' => 'true',
             'trivia_enabled' => 'true',
+            'message_board_enabled' => 'true',
             'timeline_enabled' => 'true',
             'photobooth_enabled' => 'true',
             'live_transcript_enabled' => 'true',

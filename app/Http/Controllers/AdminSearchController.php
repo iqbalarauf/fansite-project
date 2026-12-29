@@ -136,6 +136,10 @@ class AdminSearchController extends Controller
             if ($user->isSuperAdmin() && SettingBag::featureEnabled('photobooth')) {
                 $items[] = ['label' => __('Photobooth'), 'url' => route('photobooth.edit')];
             }
+
+            if ($user->isSuperAdmin() && SettingBag::featureEnabled('message_board')) {
+                $items[] = ['label' => __('Message Board'), 'url' => route('content.message-board.index')];
+            }
         }
 
         if ($user->isSuperAdmin()) {

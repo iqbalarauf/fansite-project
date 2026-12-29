@@ -24,6 +24,7 @@ class SettingsSeederTest extends TestCase
         $this->assertSame('cards', $settings['youtube_display_mode']);
         $this->assertSame('news', $settings['welcome_feed_source']);
         $this->assertSame('default', $settings['header_menu_mode']);
+        $this->assertSame('true', $settings['message_board_enabled']);
         $this->assertSame('true', $settings['hero_button_1_enabled']);
         $this->assertSame('#schedule', $settings['hero_button_2_link_value']);
         $this->assertSame('false', $settings['hashtag_guide_welcome_enabled']);

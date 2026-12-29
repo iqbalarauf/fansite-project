@@ -113,6 +113,11 @@
                                     {{ __('Trivia') }}
                                 </flux:sidebar.item>
                             @endif
+                            @if (auth()->user()?->isSuperAdmin() && \App\Support\SettingBag::featureEnabled('message_board'))
+                                <flux:sidebar.item icon="chat-bubble-left-right" :href="route('content.message-board.index')" :current="request()->routeIs('content.message-board.*')" wire:navigate>
+                                    {{ __('Message Board') }}
+                                </flux:sidebar.item>
+                            @endif
                             @if (\App\Support\SettingBag::featureEnabled('merchandise') && auth()->user()?->isSuperAdmin())
                                 <flux:sidebar.item icon="shopping-bag" :href="route('merchandise.admin.index')" :current="request()->routeIs('merchandise.admin.*')" wire:navigate>
                                     {{ __('Merchandise') }}

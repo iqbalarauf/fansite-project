@@ -26,9 +26,12 @@ use App\Policies\TriviaPolicy;
 use App\Policies\UserPolicy;
 use App\Services\Google\GoogleApiSheetsClient;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -48,7 +51,23 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimiting();
         $this->registerContentPolicies();
+    }
+
+    /**
+     * Rate limiter untuk form publik Message Board agar tidak mudah di-spam.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('message-board', function (Request $request): array {
+            $ip = (string) $request->ip();
+
+            return [
+                Limit::perMinute(3)->by('message-board-minute:'.$ip),
+                Limit::perDay(30)->by('message-board-day:'.$ip),
+            ];
+        });
     }
 
     /**

@@ -16,6 +16,8 @@ new #[Title('Features Activation')] class extends Component
 
     public bool $triviaEnabled = true;
 
+    public bool $messageBoardEnabled = true;
+
     public bool $timelineEnabled = true;
 
     public bool $photoboothEnabled = true;
@@ -38,6 +40,7 @@ new #[Title('Features Activation')] class extends Component
         $this->blogEnabled = filter_var($settings['blog_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
         $this->magazineEnabled = filter_var($settings['magazines_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
         $this->triviaEnabled = filter_var($settings['trivia_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
+        $this->messageBoardEnabled = filter_var($settings['message_board_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
         $this->timelineEnabled = filter_var($settings['timeline_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
         $this->photoboothEnabled = filter_var($settings['photobooth_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
         $this->merchandiseEnabled = filter_var($settings['merchandise_enabled'] ?? 'true', FILTER_VALIDATE_BOOLEAN);
@@ -53,6 +56,7 @@ new #[Title('Features Activation')] class extends Component
             'blog_enabled' => $this->blogEnabled ? 'true' : 'false',
             'magazines_enabled' => $this->magazineEnabled ? 'true' : 'false',
             'trivia_enabled' => $this->triviaEnabled ? 'true' : 'false',
+            'message_board_enabled' => $this->messageBoardEnabled ? 'true' : 'false',
             'timeline_enabled' => $this->timelineEnabled ? 'true' : 'false',
             'photobooth_enabled' => $this->photoboothEnabled ? 'true' : 'false',
             'merchandise_enabled' => $this->merchandiseEnabled ? 'true' : 'false',
@@ -94,6 +98,11 @@ new #[Title('Features Activation')] class extends Component
                         'property' => 'triviaEnabled',
                         'label' => __('Trivia'),
                         'description' => __('Tampilkan menu dan halaman publik Trivia.'),
+                    ],
+                    [
+                        'property' => 'messageBoardEnabled',
+                        'label' => __('Message Board'),
+                        'description' => __('Tampilkan menu, halaman publik, dan pengelolaan pesan Message Board.'),
                     ],
                     [
                         'property' => 'timelineEnabled',
