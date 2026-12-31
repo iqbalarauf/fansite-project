@@ -530,6 +530,7 @@ function buildStatisticCard(attrs) {
     if (attrs.dateTo) attributes['data-stat-date-to'] = attrs.dateTo;
     if (attrs.setlist) attributes['data-stat-setlist'] = attrs.setlist;
     if (attrs.unitSong) attributes['data-stat-unit-song'] = attrs.unitSong;
+    if (attrs.platform) attributes['data-stat-platform'] = attrs.platform;
 
     const attributePairs = Object.entries(attributes)
         .map(([name, value]) => `${name}="${escapeAttribute(value)}"`)
@@ -576,6 +577,8 @@ function openStatisticDialog(root, editor) {
     const setlistSelect = dialog.querySelector('[data-stat-field="setlist"]');
     const unitSongField = dialog.querySelector('[data-stat-unit-song]');
     const unitSongSelect = dialog.querySelector('[data-stat-field="unit_song"]');
+    const platformField = dialog.querySelector('[data-stat-platform]');
+    const platformSelect = dialog.querySelector('[data-stat-field="platform"]');
     const preview = dialog.querySelector('[data-stat-preview]');
 
     function currentMetric() {
@@ -591,6 +594,9 @@ function openStatisticDialog(root, editor) {
         dateFields.classList.toggle('hidden', !config.date);
         setlistField.classList.toggle('hidden', !config.setlist);
         unitSongField.classList.toggle('hidden', !config.unit_song);
+        if (platformField) {
+            platformField.classList.toggle('hidden', !config.platform);
+        }
     }
 
     function prefill() {
@@ -601,6 +607,9 @@ function openStatisticDialog(root, editor) {
         dateToInput.value = '';
         setlistSelect.value = '';
         unitSongSelect.value = '';
+        if (platformSelect) {
+            platformSelect.value = 'IDN App';
+        }
         toggleFields();
         updatePreview();
     }
@@ -617,6 +626,7 @@ function openStatisticDialog(root, editor) {
             date_to: dateToInput.value || null,
             setlist: setlistSelect.value || null,
             unit_song: unitSongSelect.value || null,
+            platform: platformSelect ? (platformSelect.value || null) : null,
         };
 
         preview.textContent = '…';
@@ -670,7 +680,7 @@ function openStatisticDialog(root, editor) {
         updatePreview();
     });
 
-    [labelInput, dateFromInput, dateToInput, setlistSelect, unitSongSelect].forEach((field) => {
+    [labelInput, dateFromInput, dateToInput, setlistSelect, unitSongSelect, platformSelect].filter(Boolean).forEach((field) => {
         field.addEventListener('change', updatePreview);
     });
 
@@ -686,6 +696,7 @@ function openStatisticDialog(root, editor) {
             dateTo: dateToInput.value || null,
             setlist: setlistSelect.value || null,
             unitSong: unitSongSelect.value || null,
+            platform: platformSelect ? (platformSelect.value || null) : null,
         });
 
         editor.chain().focus().insertContent(html).run();

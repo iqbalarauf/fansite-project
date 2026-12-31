@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\CustomPage;
 use App\Models\User;
 use App\Support\CustomPageStatistic;
+use App\Support\StatisticMetric;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
@@ -620,6 +621,103 @@ class CustomPageTest extends TestCase
         }
     }
 
+    public function test_statistic_additional_filtered_metrics_and_live_streaming_metrics(): void
+    {
+        $this->seedStatisticData();
+
+        DB::table('show_teater')->insert([
+            'show_id' => 5,
+            'show_date' => '2026-01-20',
+            'setlist' => 'Setlist B',
+            'unit_song' => 'Song C; Song D',
+        ]);
+
+        DB::table('show_teater')->where('show_id', 1)->update([
+            'is_us_center' => 1,
+            'is_global_center' => 1,
+        ]);
+        DB::table('show_teater')->where('show_id', 3)->update([
+            'is_global_center' => 1,
+        ]);
+
+        DB::table('live_streaming')->insert([
+            ['platform' => 'Showroom', 'live_date' => '2026-01-10', 'duration' => 120, 'created_at' => now(), 'updated_at' => now()],
+            ['platform' => 'IDN App', 'live_date' => '2026-01-20', 'duration' => 90, 'created_at' => now(), 'updated_at' => now()],
+            ['platform' => 'Showroom', 'live_date' => '2026-02-01', 'duration' => 60, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $january = ['date_from' => '2026-01-01', 'date_to' => '2026-01-31'];
+        $february = ['date_from' => '2026-02-01', 'date_to' => '2026-02-28'];
+
+        $this->assertSame(2, CustomPageStatistic::value([
+            'metric' => 'show_teater_setlist_date_range',
+            'setlist' => 'Setlist A',
+            ...$january,
+        ]));
+
+        $showList = CustomPageStatistic::result([
+            'metric' => 'show_teater_show_list_setlist_date_range',
+            'setlist' => 'Setlist B',
+            ...$january,
+        ]);
+        $this->assertSame('list', $showList['type']);
+        $this->assertSame(1, $showList['value']);
+        $this->assertSame('2026-01-20 · Setlist B', $showList['items'][0]['label']);
+
+        $this->assertSame(1, CustomPageStatistic::value([
+            'metric' => 'unit_song_unit_song',
+            'unit_song' => 'Song A',
+        ]));
+        $this->assertSame(2, CustomPageStatistic::value([
+            'metric' => 'unit_song_setlist_date_range',
+            'setlist' => 'Setlist A',
+            ...$january,
+        ]));
+
+        $songList = CustomPageStatistic::result([
+            'metric' => 'unit_song_list_setlist_date_range',
+            'setlist' => 'Setlist B',
+            ...$january,
+        ]);
+        $this->assertSame('list', $songList['type']);
+        $this->assertSame(['Song C' => 1, 'Song D' => 1], collect($songList['items'])->pluck('count', 'label')->all());
+
+        $this->assertSame(1, CustomPageStatistic::value([
+            'metric' => 'center_unit_song_setlist_date_range',
+            'setlist' => 'Setlist A',
+            ...$january,
+        ]));
+        $this->assertSame(1, CustomPageStatistic::value([
+            'metric' => 'center_unit_song_unit_song_date_range',
+            'unit_song' => 'Song A',
+            ...$january,
+        ]));
+        $this->assertSame(2, CustomPageStatistic::value(['metric' => 'global_center_all']));
+        $this->assertSame(1, CustomPageStatistic::value([
+            'metric' => 'global_center_setlist_date_range',
+            'setlist' => 'Setlist B',
+            ...$february,
+        ]));
+
+        $this->assertSame(1, CustomPageStatistic::value([
+            'metric' => 'live_streaming_platform_date_range',
+            'platform' => 'Showroom',
+            ...$january,
+        ]));
+        $this->assertSame(210, CustomPageStatistic::value([
+            'metric' => 'live_streaming_duration_date_range',
+            ...$january,
+        ]));
+
+        $livePlatformConfig = StatisticMetric::config('live_streaming_platform_date_range');
+        $this->assertTrue($livePlatformConfig['date']);
+        $this->assertTrue($livePlatformConfig['platform']);
+        $this->assertSame(
+            'Jumlah Live Streaming berdasarkan Platform dan Rentang Tanggal',
+            $livePlatformConfig['label'],
+        );
+    }
+
     public function test_statistic_block_renders_its_live_value_on_a_public_page(): void
     {
         DB::table('show_teater')->insert([
@@ -776,6 +874,64 @@ class CustomPageTest extends TestCase
         $this->assertSame('list', $result['type']);
         $this->assertSame(2, $result['value']);
         $this->assertSame('2026-01-10 · Setlist A', $result['items'][0]['label']);
+    }
+
+    public function test_statistic_setlist_and_unit_song_lists_by_date_range(): void
+    {
+        $this->seedStatisticData();
+
+        DB::table('show_teater')->insert([
+            'show_id' => 5,
+            'show_date' => '2026-01-20',
+            'setlist' => 'Setlist B',
+            'unit_song' => 'Song C; Song D',
+        ]);
+
+        $january = ['date_from' => '2026-01-01', 'date_to' => '2026-01-31'];
+
+        $setlists = CustomPageStatistic::result([
+            'metric' => 'show_teater_setlist_list_date_range',
+            ...$january,
+        ]);
+
+        $this->assertSame('list', $setlists['type']);
+        $this->assertSame(2, $setlists['value']);
+        $this->assertSame(
+            ['Setlist A' => 2, 'Setlist B' => 1],
+            collect($setlists['items'])->pluck('count', 'label')->all(),
+        );
+
+        $unitSongs = CustomPageStatistic::result([
+            'metric' => 'unit_song_list_date_range',
+            ...$january,
+        ]);
+
+        $this->assertSame('list', $unitSongs['type']);
+        $this->assertSame(4, $unitSongs['value']);
+        $this->assertSame(
+            ['Song A' => 1, 'Song B' => 1, 'Song C' => 1, 'Song D' => 1],
+            collect($unitSongs['items'])->pluck('count', 'label')->all(),
+        );
+
+        $empty = CustomPageStatistic::result([
+            'metric' => 'show_teater_setlist_list_date_range',
+            'date_from' => '2026-03-01',
+            'date_to' => '2026-03-31',
+        ]);
+
+        $this->assertSame('list', $empty['type']);
+        $this->assertSame(0, $empty['value']);
+        $this->assertSame([], $empty['items']);
+
+        $setlistConfig = StatisticMetric::config('show_teater_setlist_list_date_range');
+        $this->assertSame('show', $setlistConfig['group']);
+        $this->assertTrue($setlistConfig['date']);
+        $this->assertTrue($setlistConfig['list']);
+
+        $unitSongConfig = StatisticMetric::config('unit_song_list_date_range');
+        $this->assertSame('unit', $unitSongConfig['group']);
+        $this->assertTrue($unitSongConfig['date']);
+        $this->assertTrue($unitSongConfig['list']);
     }
 
     public function test_statistic_list_metric_renders_items_on_public_page(): void

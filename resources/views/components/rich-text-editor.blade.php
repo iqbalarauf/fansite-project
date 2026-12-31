@@ -42,6 +42,7 @@
     $statUnitSongs = $statistics
         ? DB::table('show_teater')->whereNull('deleted_at')->whereNotNull('unit_song')->where('unit_song', '!=', '')->distinct()->orderBy('unit_song')->pluck('unit_song')->all()
         : [];
+    $statPlatforms = $statistics ? ['IDN App', 'Showroom'] : [];
 @endphp
 
 <div
@@ -156,6 +157,15 @@
                             <option value="">Select unit song</option>
                             @foreach ($statUnitSongs as $unitSong)
                                 <option value="{{ $unitSong }}">{{ $unitSong }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div data-stat-platform class="hidden">
+                        <flux:label for="stat-platform">Platform</flux:label>
+                        <select id="stat-platform" data-stat-field="platform" class="admin-filter-select mt-1 w-full">
+                            @foreach ($statPlatforms as $platform)
+                                <option value="{{ $platform }}">{{ $platform }}</option>
                             @endforeach
                         </select>
                     </div>

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Support\CustomPageStatistic;
 use App\Support\HtmlSanitizer;
+use App\Support\StatisticMetric;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,31 @@ class RichTextEditorTest extends TestCase
         $this->assertStringContainsString('data-stat-dialog', $with);
         $this->assertStringContainsString('content/editor/statistic', $with);
         $this->assertStringContainsString('data-stat-field="metric"', $with);
+    }
+
+    public function test_statistic_dialog_lists_all_metrics_with_indonesian_labels_and_platform_field(): void
+    {
+        $html = Blade::render('<x-rich-text-editor name="content" :statistics="true" />');
+
+        $metrics = collect(StatisticMetric::groups())
+            ->flatMap(fn (array $group): array => $group['metrics'])
+            ->all();
+
+        foreach ($metrics as $metric) {
+            $this->assertStringContainsString('value="'.$metric['value'].'"', $html);
+            $this->assertStringContainsString($metric['label'], $html);
+            $this->assertStringNotContainsString('Count ', $metric['label']);
+            $this->assertStringNotContainsString('Show List', $metric['label']);
+        }
+
+        $this->assertStringContainsString('Jumlah Show berdasarkan Setlist dan Rentang Tanggal', $html);
+        $this->assertStringContainsString('Daftar Unit Song berdasarkan Setlist dan Rentang Tanggal', $html);
+        $this->assertStringContainsString('Jumlah Live Streaming berdasarkan Platform dan Rentang Tanggal', $html);
+        $this->assertStringContainsString('Total Durasi Live Streaming (Menit) pada Rentang Tanggal', $html);
+        $this->assertStringContainsString('data-stat-platform', $html);
+        $this->assertStringContainsString('data-stat-field="platform"', $html);
+        $this->assertStringNotContainsString('Count by Setlist', $html);
+        $this->assertStringNotContainsString('Show List Active Setlist', $html);
     }
 
     public function test_statistic_setlist_options_exclude_inactive_categories(): void

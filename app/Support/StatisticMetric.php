@@ -31,15 +31,18 @@ final class StatisticMetric
                 'label' => 'Show Teater',
                 'editor' => true,
                 'metrics' => [
-                    ['value' => 'show_teater_setlist', 'label' => 'Count by Setlist'],
-                    ['value' => 'show_teater_date_range', 'label' => 'Count all by range date'],
-                    ['value' => 'show_teater_all_setlist', 'label' => 'Count all by Setlist'],
-                    ['value' => 'show_teater_setlist_count_date_range', 'label' => 'Count Setlist by range date'],
-                    ['value' => 'show_teater_active_setlist_count', 'label' => 'Count Active Setlist'],
-                    ['value' => 'show_teater_active_setlist_list', 'label' => 'Show List Active Setlist'],
-                    ['value' => 'show_teater_all_setlist_list', 'label' => 'Show List All Setlist'],
-                    ['value' => 'show_teater_all_setlist_list_count', 'label' => 'Show List All Setlist and Count by Setlist'],
-                    ['value' => 'show_teater_show_list_date_range', 'label' => 'Show List Show Teater based on Date Range'],
+                    ['value' => 'show_teater_setlist', 'label' => 'Jumlah Show berdasarkan Setlist'],
+                    ['value' => 'show_teater_date_range', 'label' => 'Jumlah Show berdasarkan Rentang Tanggal'],
+                    ['value' => 'show_teater_all_setlist', 'label' => 'Jumlah Show yang Memiliki Setlist'],
+                    ['value' => 'show_teater_setlist_count_date_range', 'label' => 'Jumlah Setlist Berbeda pada Rentang Tanggal'],
+                    ['value' => 'show_teater_setlist_date_range', 'label' => 'Jumlah Show berdasarkan Setlist dan Rentang Tanggal'],
+                    ['value' => 'show_teater_active_setlist_count', 'label' => 'Jumlah Setlist Aktif'],
+                    ['value' => 'show_teater_active_setlist_list', 'label' => 'Daftar Setlist Aktif'],
+                    ['value' => 'show_teater_all_setlist_list', 'label' => 'Daftar Semua Setlist'],
+                    ['value' => 'show_teater_all_setlist_list_count', 'label' => 'Daftar Semua Setlist beserta Jumlah Show'],
+                    ['value' => 'show_teater_show_list_date_range', 'label' => 'Daftar Show Teater pada Rentang Tanggal'],
+                    ['value' => 'show_teater_setlist_list_date_range', 'label' => 'Daftar Setlist pada Rentang Tanggal'],
+                    ['value' => 'show_teater_show_list_setlist_date_range', 'label' => 'Daftar Show Teater berdasarkan Setlist dan Rentang Tanggal'],
                 ],
             ],
             [
@@ -47,14 +50,18 @@ final class StatisticMetric
                 'label' => 'Unit Song',
                 'editor' => true,
                 'metrics' => [
-                    ['value' => 'unit_song_all', 'label' => 'Count All Unit Song'],
-                    ['value' => 'unit_song_date_range', 'label' => 'Count all by range date'],
-                    ['value' => 'unit_song_setlist', 'label' => 'Count All Unit Song by Setlist'],
-                    ['value' => 'unit_song_active_count', 'label' => 'Count Active Unit Song and Setlist'],
-                    ['value' => 'unit_song_active_list', 'label' => 'Show List Active Unit Song'],
-                    ['value' => 'unit_song_all_list', 'label' => 'Show List Unit Song'],
-                    ['value' => 'unit_song_all_list_count', 'label' => 'Show List All Unit Song and Count by Setlist'],
-                    ['value' => 'unit_song_show_list_date_range', 'label' => 'Show List Show Teater and Unit Song based on Date Range'],
+                    ['value' => 'unit_song_all', 'label' => 'Jumlah Show dengan Unit Song'],
+                    ['value' => 'unit_song_date_range', 'label' => 'Jumlah Show dengan Unit Song pada Rentang Tanggal'],
+                    ['value' => 'unit_song_setlist', 'label' => 'Jumlah Show dengan Unit Song berdasarkan Setlist'],
+                    ['value' => 'unit_song_setlist_date_range', 'label' => 'Jumlah Show dengan Unit Song berdasarkan Setlist dan Rentang Tanggal'],
+                    ['value' => 'unit_song_unit_song', 'label' => 'Jumlah Show berdasarkan Unit Song'],
+                    ['value' => 'unit_song_active_count', 'label' => 'Jumlah Unit Song Aktif'],
+                    ['value' => 'unit_song_active_list', 'label' => 'Daftar Unit Song Aktif'],
+                    ['value' => 'unit_song_all_list', 'label' => 'Daftar Semua Unit Song'],
+                    ['value' => 'unit_song_all_list_count', 'label' => 'Daftar Semua Unit Song beserta Jumlah Show'],
+                    ['value' => 'unit_song_show_list_date_range', 'label' => 'Daftar Show Teater dan Unit Song pada Rentang Tanggal'],
+                    ['value' => 'unit_song_list_date_range', 'label' => 'Daftar Unit Song pada Rentang Tanggal'],
+                    ['value' => 'unit_song_list_setlist_date_range', 'label' => 'Daftar Unit Song berdasarkan Setlist dan Rentang Tanggal'],
                 ],
             ],
             [
@@ -62,10 +69,12 @@ final class StatisticMetric
                 'label' => 'Center US',
                 'editor' => true,
                 'metrics' => [
-                    ['value' => 'center_unit_song_all', 'label' => 'Count all'],
-                    ['value' => 'center_unit_song_unit_song', 'label' => 'Count by unit song'],
-                    ['value' => 'center_unit_song_setlist', 'label' => 'Count by setlist'],
-                    ['value' => 'center_unit_song_date_range', 'label' => 'Count by range date'],
+                    ['value' => 'center_unit_song_all', 'label' => 'Jumlah Seluruh Center US'],
+                    ['value' => 'center_unit_song_unit_song', 'label' => 'Jumlah Center US berdasarkan Unit Song'],
+                    ['value' => 'center_unit_song_unit_song_date_range', 'label' => 'Jumlah Center US berdasarkan Unit Song dan Rentang Tanggal'],
+                    ['value' => 'center_unit_song_setlist', 'label' => 'Jumlah Center US berdasarkan Setlist'],
+                    ['value' => 'center_unit_song_setlist_date_range', 'label' => 'Jumlah Center US berdasarkan Setlist dan Rentang Tanggal'],
+                    ['value' => 'center_unit_song_date_range', 'label' => 'Jumlah Center US pada Rentang Tanggal'],
                 ],
             ],
             [
@@ -73,18 +82,22 @@ final class StatisticMetric
                 'label' => 'Global Center',
                 'editor' => true,
                 'metrics' => [
-                    ['value' => 'global_center_date_range', 'label' => 'Count by range date'],
-                    ['value' => 'global_center_setlist', 'label' => 'Count by setlist'],
+                    ['value' => 'global_center_all', 'label' => 'Jumlah Seluruh Global Center'],
+                    ['value' => 'global_center_date_range', 'label' => 'Jumlah Global Center pada Rentang Tanggal'],
+                    ['value' => 'global_center_setlist', 'label' => 'Jumlah Global Center berdasarkan Setlist'],
+                    ['value' => 'global_center_setlist_date_range', 'label' => 'Jumlah Global Center berdasarkan Setlist dan Rentang Tanggal'],
                 ],
             ],
             [
                 'key' => 'live',
                 'label' => 'Live Streaming',
-                'editor' => false,
+                'editor' => true,
                 'metrics' => [
-                    ['value' => 'live_streaming_time', 'label' => 'Count all by time'],
-                    ['value' => 'live_streaming_row', 'label' => 'Count all by row'],
-                    ['value' => 'live_streaming_platform', 'label' => 'Count by platform'],
+                    ['value' => 'live_streaming_time', 'label' => 'Jumlah Live Streaming pada Rentang Tanggal'],
+                    ['value' => 'live_streaming_row', 'label' => 'Jumlah Seluruh Data Live Streaming'],
+                    ['value' => 'live_streaming_platform', 'label' => 'Jumlah Live Streaming berdasarkan Platform'],
+                    ['value' => 'live_streaming_platform_date_range', 'label' => 'Jumlah Live Streaming berdasarkan Platform dan Rentang Tanggal'],
+                    ['value' => 'live_streaming_duration_date_range', 'label' => 'Total Durasi Live Streaming (Menit) pada Rentang Tanggal'],
                 ],
             ],
         ];
@@ -116,8 +129,8 @@ final class StatisticMetric
                         'group' => $group['key'],
                         'date' => in_array($value, self::dateMetrics(), true),
                         'setlist' => in_array($value, self::setlistMetrics(), true),
-                        'unit_song' => $value === 'center_unit_song_unit_song',
-                        'platform' => $value === 'live_streaming_platform',
+                        'unit_song' => in_array($value, self::unitSongMetrics(), true),
+                        'platform' => in_array($value, self::platformMetrics(), true),
                         'list' => in_array($value, self::listMetrics(), true),
                     ];
                 }
@@ -151,12 +164,23 @@ final class StatisticMetric
         return [
             'show_teater_date_range',
             'show_teater_setlist_count_date_range',
+            'show_teater_setlist_date_range',
             'show_teater_show_list_date_range',
+            'show_teater_setlist_list_date_range',
+            'show_teater_show_list_setlist_date_range',
             'unit_song_date_range',
+            'unit_song_setlist_date_range',
             'unit_song_show_list_date_range',
+            'unit_song_list_date_range',
+            'unit_song_list_setlist_date_range',
             'center_unit_song_date_range',
+            'center_unit_song_unit_song_date_range',
+            'center_unit_song_setlist_date_range',
             'global_center_date_range',
+            'global_center_setlist_date_range',
             'live_streaming_time',
+            'live_streaming_platform_date_range',
+            'live_streaming_duration_date_range',
         ];
     }
 
@@ -167,9 +191,38 @@ final class StatisticMetric
     {
         return [
             'show_teater_setlist',
+            'show_teater_setlist_date_range',
+            'show_teater_show_list_setlist_date_range',
             'unit_song_setlist',
+            'unit_song_setlist_date_range',
+            'unit_song_list_setlist_date_range',
             'center_unit_song_setlist',
+            'center_unit_song_setlist_date_range',
             'global_center_setlist',
+            'global_center_setlist_date_range',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function unitSongMetrics(): array
+    {
+        return [
+            'unit_song_unit_song',
+            'center_unit_song_unit_song',
+            'center_unit_song_unit_song_date_range',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function platformMetrics(): array
+    {
+        return [
+            'live_streaming_platform',
+            'live_streaming_platform_date_range',
         ];
     }
 
@@ -183,10 +236,14 @@ final class StatisticMetric
             'show_teater_all_setlist_list',
             'show_teater_all_setlist_list_count',
             'show_teater_show_list_date_range',
+            'show_teater_setlist_list_date_range',
+            'show_teater_show_list_setlist_date_range',
             'unit_song_active_list',
             'unit_song_all_list',
             'unit_song_all_list_count',
             'unit_song_show_list_date_range',
+            'unit_song_list_date_range',
+            'unit_song_list_setlist_date_range',
         ];
     }
 
