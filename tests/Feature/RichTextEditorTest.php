@@ -39,6 +39,8 @@ class RichTextEditorTest extends TestCase
 
         // Gambar diunggah lewat input berkas (bukan prompt link).
         $this->assertStringContainsString('data-rich-text-image-input', $html);
+        $this->assertStringContainsString('data-rich-text-image-input multiple', $html);
+        $this->assertStringContainsString('accept="image/*"', $html);
         $this->assertStringContainsString('data-image-upload-url=', $html);
         $this->assertStringContainsString('data-image-import-url=', $html);
         $this->assertStringContainsString('content/editor/image', $html);

@@ -78,7 +78,7 @@
         @endforeach
     </div>
 
-    <input type="file" accept="image/*" data-rich-text-image-input class="hidden">
+    <input type="file" accept="image/*" data-rich-text-image-input multiple class="hidden">
 
     <div data-rich-text-canvas class="rich-content min-h-64 max-w-none px-4 py-3 focus:outline-none"></div>
 

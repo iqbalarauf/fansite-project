@@ -10,8 +10,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Detail live streaming (/api/recent) disinkronkan setiap jam.
-Schedule::command('app:fetch-streaming-info')->hourly()->withoutOverlapping();
+// Detail live streaming (/api/recent) tidak dijadwalkan berkala. Fetch dipicu
+// otomatis saat status live berubah Online -> Offline atau lewat aksi manual.
 
 // Status live (/api/now_live) dicek setiap menit.
 Schedule::command('app:check-member-live')->everyMinute()->withoutOverlapping();

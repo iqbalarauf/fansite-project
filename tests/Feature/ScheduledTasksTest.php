@@ -18,8 +18,9 @@ class ScheduledTasksTest extends TestCase
             fn ($event): bool => str_contains((string) $event->command, 'app:fetch-streaming-info'),
         );
 
-        $this->assertNotNull($recent);
-        $this->assertSame('0 * * * *', $recent->expression);
+        // Detail live streaming hanya di-fetch saat transisi Online -> Offline
+        // atau lewat aksi manual, bukan lewat scheduler berkala.
+        $this->assertNull($recent);
 
         $nowLive = $events->first(
             fn ($event): bool => str_contains((string) $event->command, 'app:check-member-live'),

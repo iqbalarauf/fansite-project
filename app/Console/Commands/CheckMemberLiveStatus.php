@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\AboutSettings;
 use App\Support\CheckMemberLive;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
 
 class CheckMemberLiveStatus extends Command
 {
@@ -50,7 +51,36 @@ class CheckMemberLiveStatus extends Command
         // Refresh the /api/now_live cache used by the Status Live card.
         // Live sessions are intentionally not persisted here: live_streaming
         // is filled from /api/recent after a session has ended.
-        $items = $memberLive->matchingItems($memberNames, refresh: true);
+        $fresh = $memberLive->freshStatus($memberNames);
+
+        if ($fresh === null) {
+            $this->warn('Gagal mengambil status live dari JKT48Connect API. Status sebelumnya dipertahankan.');
+
+            return self::SUCCESS;
+        }
+
+        $items = $fresh['items'];
+        $details = $fresh['details'];
+
+        $transition = $memberLive->trackStatus($memberNames, [
+            'showroom' => $details['showroom']['live'],
+            'idn' => $details['idn']['live'],
+        ]);
+
+        if ($transition['went_offline']) {
+            $this->info('Status live berubah dari Online ke Offline. Menjalankan fetch streaming info...');
+            $exitCode = Artisan::call('app:fetch-streaming-info');
+
+            if ($exitCode === self::SUCCESS) {
+                $fetchOutput = trim(Artisan::output());
+
+                if ($fetchOutput !== '') {
+                    $this->line($fetchOutput);
+                }
+            } else {
+                $this->warn('Fetch streaming info selesai dengan kode '.$exitCode.'.');
+            }
+        }
 
         if ($items === []) {
             $this->info("Tidak ada live streaming untuk {$idolLabel}.");

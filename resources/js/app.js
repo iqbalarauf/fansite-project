@@ -1074,23 +1074,35 @@ function initRichText(root) {
 
     if (imageInput && imageUploadUrl) {
         imageInput.addEventListener('change', async () => {
-            const file = imageInput.files && imageInput.files[0];
+            const files = Array.from(imageInput.files || []);
 
-            if (!file) {
+            if (files.length === 0) {
                 return;
             }
 
-            try {
-                const url = await uploadEditorImageFile(file, imageUploadUrl, csrfToken);
-                editor.chain().focus().setImage({ src: url }).run();
-            } catch (error) {
-                window.appAlert(error instanceof Error ? error.message : 'Gagal mengunggah gambar. Pastikan berkas berupa gambar (maks. 5MB).', {
+            const errors = [];
+
+            for (const file of files) {
+                try {
+                    const url = await uploadEditorImageFile(file, imageUploadUrl, csrfToken);
+                    editor.chain().focus().setImage({ src: url }).run();
+                } catch (error) {
+                    errors.push(error instanceof Error ? error.message : 'Gagal mengunggah gambar. Pastikan berkas berupa gambar (maks. 5MB).');
+                }
+            }
+
+            if (errors.length > 0) {
+                const message = errors.length === 1
+                    ? errors[0]
+                    : `${errors.length} gambar gagal diunggah. ${errors[0]}`;
+
+                window.appAlert(message, {
                     variant: 'error',
                     title: 'Unggah Gagal',
                 });
-            } finally {
-                imageInput.value = '';
             }
+
+            imageInput.value = '';
         });
     }
 

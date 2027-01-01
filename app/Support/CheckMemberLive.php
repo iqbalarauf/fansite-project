@@ -118,6 +118,87 @@ final class CheckMemberLive
     }
 
     /**
+     * Refresh items and platform status in one API call.
+     *
+     * Returns null when the API is unavailable so callers can avoid treating
+     * a temporary outage as an Online -> Offline transition.
+     *
+     * @param  string|array<int, string>  $memberNames
+     * @return array{items: array<int, array<string, mixed>>, details: array{showroom: array{live: bool, url: string|null, name: string|null, image: string|null}, idn: array{live: bool, url: string|null, name: string|null, image: string|null}}}|null
+     */
+    public function freshStatus(string|array $memberNames): ?array
+    {
+        $names = $this->normalizeNames($memberNames);
+        $baseUrl = rtrim((string) config('services.jkt48connect.url'), '/');
+        $apiKey = (string) config('services.jkt48connect.key');
+
+        if ($names === [] || $baseUrl === '' || $apiKey === '') {
+            return [
+                'items' => [],
+                'details' => $this->offlineDetails(),
+            ];
+        }
+
+        $items = $this->fetchItems($baseUrl, $apiKey);
+
+        if ($items === null) {
+            return null;
+        }
+
+        Cache::put(self::ITEMS_CACHE_KEY, $items, self::ITEMS_CACHE_SECONDS);
+
+        $matchedItems = $this->filterMatching($items, $names);
+        $details = $this->detailsFromItems($matchedItems, $names);
+
+        Cache::put(
+            'member_live_'.md5(implode('|', $names)),
+            $details,
+            self::DETAILS_CACHE_SECONDS,
+        );
+
+        return [
+            'items' => $matchedItems,
+            'details' => $details,
+        ];
+    }
+
+    /**
+     * Simpan status live terakhir dan deteksi perubahan Online -> Offline.
+     *
+     * @param  string|array<int, string>  $memberNames
+     * @param  array{showroom?: bool, idn?: bool}  $status
+     * @return array{previous: array{showroom: bool, idn: bool}|null, went_offline: bool}
+     */
+    public function trackStatus(string|array $memberNames, array $status): array
+    {
+        $names = $this->normalizeNames($memberNames);
+        $cacheKey = 'member_live_status_'.md5(implode('|', $names));
+
+        $previous = Cache::get($cacheKey);
+        $previous = is_array($previous)
+            ? [
+                'showroom' => (bool) ($previous['showroom'] ?? false),
+                'idn' => (bool) ($previous['idn'] ?? false),
+            ]
+            : null;
+
+        $current = [
+            'showroom' => (bool) ($status['showroom'] ?? false),
+            'idn' => (bool) ($status['idn'] ?? false),
+        ];
+
+        $wentOffline = $previous !== null
+            && (($previous['showroom'] && ! $current['showroom']) || ($previous['idn'] && ! $current['idn']));
+
+        Cache::forever($cacheKey, $current);
+
+        return [
+            'previous' => $previous,
+            'went_offline' => $wentOffline,
+        ];
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $items
      * @param  array<int, string>  $names
      * @return array<int, array<string, mixed>>
